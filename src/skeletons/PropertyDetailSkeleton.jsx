@@ -4,7 +4,7 @@ const Pulse = ({ className = "" }) => (
   <div className={`animate-pulse rounded-full bg-current/12 ${className}`} />
 );
 
-export function KohinoorAdLandingSkeleton() {
+export function AdLandingSkeleton() {
   return (
     <div className="min-h-screen bg-[#f2efe7] text-[#17352f] [font-family:var(--font-sans)]">
       <div className="h-18 border-b border-white/10 bg-[#17352f]">
