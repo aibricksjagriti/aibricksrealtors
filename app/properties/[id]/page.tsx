@@ -14,7 +14,8 @@ import { getPropertySlug } from "@/lib/utils/propertySlug";
 import { buildMetadata } from "@/lib/utils/seo";
 import { convertTimestamps } from "@/lib/utils/timestampConverter";
 import PropertyDetailPageClient from "@/src/Properties/PropertyDetailPageClient";
-import KohinoorAdLandingPage from "@/src/Properties/KohinoorAdLandingPage";
+import AdLandingPage from "@/src/Properties/AdLandingPage";
+import { getAdLandingConfig } from "@/lib/data/adLandingPages";
 
 export const revalidate = 300;
 
@@ -83,7 +84,17 @@ export async function generateMetadata({
     // The page-level notFound boundary handles unavailable property records.
   }
 
+  const landing = getAdLandingConfig(id);
+
   if (!property) {
+    // A configured campaign page renders before its admin record exists.
+    if (landing) {
+      return createMetadata({
+        title: landing.metaTitle,
+        description: landing.metaDescription,
+        path: `/properties/${id}`,
+      });
+    }
     return createMetadata({
       title: "Premium Properties for Sale – AI Bricks Realtors",
       description:
@@ -94,17 +105,18 @@ export async function generateMetadata({
   }
 
   const canonicalSlug = getPropertySlug(property);
-  const isKohinoorAdPage = canonicalSlug === "kohinoor-avantara-wakad";
+  const landingConfig = getAdLandingConfig(canonicalSlug);
 
   return createMetadata({
     title:
-      cleanPropertyText(property.metaTitle) || getPropertyMetaTitle(property),
+      cleanPropertyText(property.metaTitle) ||
+      landingConfig?.metaTitle ||
+      getPropertyMetaTitle(property),
     description:
       cleanPropertyText(property.metaDescription) ||
-      (isKohinoorAdPage
-        ? "Explore premium 2 and 3 BHK flats at Kohinoor Avantara in Wakad, Pune. View pricing, floor plans, amenities and book a guided site visit."
-        : truncate(property.description) ||
-          truncate(getPropertyMarketingDescription(property))),
+      landingConfig?.metaDescription ||
+      truncate(property.description) ||
+      truncate(getPropertyMarketingDescription(property)),
     keywords: property.metaKeywords,
     canonicalUrl: property.canonicalUrl,
     path: `/properties/${canonicalSlug}`,
@@ -120,69 +132,80 @@ export default async function PropertyDetailPage({
   const { id } = await params;
   const property = await getPropertyByIdentifier(id);
 
-  if (!property) notFound();
+  if (!property) {
+    const landing = getAdLandingConfig(id);
+    if (!landing) notFound();
+    return renderLanding(id, landing, null);
+  }
 
   const canonicalSlug = getPropertySlug(property);
   if (id !== canonicalSlug) redirect(`/properties/${canonicalSlug}`);
 
-  if (canonicalSlug === "kohinoor-avantara-wakad") {
-    const projectRera = cleanPropertyText(property.description).match(/\bPR\d{8,}\b/i)?.[0];
-    const schema = {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "WebPage",
-          name: "Kohinoor Avantara | 2 & 3 BHK Flats for Sale in Wakad",
-          url: "https://www.aibricksrealtors.com/properties/kohinoor-avantara-wakad",
-          description:
-            "Explore premium 2 and 3 BHK flats at Kohinoor Avantara in Wakad, Pune.",
-          primaryImageOfPage: property.mainPropertyImage,
-        },
-        {
-          "@type": "ApartmentComplex",
-          name: property.projectName || property.propertyTitle,
-          image: property.mainPropertyImage,
-          identifier: projectRera || undefined,
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: property.subLocality || property.locality || "Wakad",
-            addressRegion: property.state || "Maharashtra",
-            addressCountry: "IN",
-          },
-        },
-        {
-          "@type": "FAQPage",
-          mainEntity: [
-            ["What configurations are available at Kohinoor Avantara?", "Kohinoor Avantara offers 2 and 3 BHK residences in Wakad, Pune."],
-            ["What is the starting price of Kohinoor Avantara?", "Indicative all-inclusive pricing starts from ₹85.90 lakh. Request the latest authorised price sheet."],
-            ["When is possession expected?", "The current RERA possession timeline is March 2032. Buyers should verify the latest schedule from authorised documents."],
-            ["Can I schedule a site visit?", "Yes. Submit the site-visit form and a property advisor will coordinate a guided visit."],
-          ].map(([name, text]) => ({
-            "@type": "Question",
-            name,
-            acceptedAnswer: { "@type": "Answer", text },
-          })),
-        },
-      ],
-    };
-
-    return (
-      <>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
-          }}
-        />
-        <KohinoorAdLandingPage property={convertTimestamps(property)} />
-      </>
-    );
-  }
+  const landing = getAdLandingConfig(canonicalSlug);
+  if (landing) return renderLanding(canonicalSlug, landing, property);
 
   return (
     <PropertyDetailPageClient
       initialProperty={convertTimestamps(property)}
       pageHeading={getPropertyPageHeading(property)}
     />
+  );
+}
+
+type LandingConfig = NonNullable<ReturnType<typeof getAdLandingConfig>>;
+
+function renderLanding(
+  slug: string,
+  landing: LandingConfig,
+  property: PropertyRecord | null,
+) {
+  const projectRera = cleanPropertyText(property?.description).match(/\bPR\d{8,}\b/i)?.[0];
+  const url = `https://www.aibricksrealtors.com/properties/${slug}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        name: landing.metaTitle,
+        url,
+        description: landing.metaDescription,
+        primaryImageOfPage: property?.mainPropertyImage,
+      },
+      {
+        "@type": "ApartmentComplex",
+        name: property?.projectName || property?.propertyTitle || landing.projectName,
+        image: property?.mainPropertyImage,
+        identifier: projectRera || undefined,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: property?.subLocality || property?.locality || landing.location,
+          addressRegion: (property?.state as string) || "Maharashtra",
+          addressCountry: "IN",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: landing.faqs.map(([name, text]: string[]) => ({
+          "@type": "Question",
+          name,
+          acceptedAnswer: { "@type": "Answer", text },
+        })),
+      },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+        }}
+      />
+      <AdLandingPage
+        config={landing}
+        property={property ? convertTimestamps(property) : null}
+      />
+    </>
   );
 }

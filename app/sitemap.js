@@ -4,6 +4,7 @@ import LocationPage from "@/lib/models/LocationPage";
 import { getCachedProperties } from "@/lib/data/properties";
 import { getPropertyPath } from "@/lib/utils/propertySlug";
 import { citySlug } from "@/lib/data/siteDirectory";
+import { AD_LANDING_SLUGS } from "@/lib/data/adLandingPages";
 
 export const revalidate = 3600;
 
@@ -28,7 +29,10 @@ export default async function sitemap() {
     { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/privacy-policy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/disclaimer`, changeFrequency: "yearly", priority: 0.2 },
-  ].map((route) => ({ ...route, lastModified: new Date() }));
+  ];
+  // No lastModified on routes without a real edit date: a sitemap whose
+  // lastmod is always "now" teaches Google to ignore lastmod for every URL,
+  // including the property and developer pages where it is accurate.
 
   let propertyRoutes = [];
   let cityRoutes = [];
@@ -40,7 +44,6 @@ export default async function sitemap() {
     cityRoutes = [...new Set(properties.map((p) => citySlug(p?.city)).filter(Boolean))].map(
       (slug) => ({
         url: `${SITE_URL}/locations/${slug}`,
-        lastModified: new Date(),
         changeFrequency: "weekly",
         priority: 0.7,
       })
@@ -87,9 +90,16 @@ export default async function sitemap() {
     console.error("sitemap: failed to load location pages", err);
   }
 
+  // Campaign landing pages render even before their admin property exists.
+  const landingRoutes = AD_LANDING_SLUGS.map((slug) => ({
+    url: `${SITE_URL}/properties/${slug}`,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
   // De-duplicate by URL (a city can come from both properties and the CMS).
   const byUrl = new Map();
-  for (const entry of [...staticRoutes, ...propertyRoutes, ...developerRoutes, ...locationRoutes, ...cityRoutes]) {
+  for (const entry of [...staticRoutes, ...propertyRoutes, ...developerRoutes, ...locationRoutes, ...cityRoutes, ...landingRoutes]) {
     if (!byUrl.has(entry.url)) byUrl.set(entry.url, entry);
   }
   return [...byUrl.values()];

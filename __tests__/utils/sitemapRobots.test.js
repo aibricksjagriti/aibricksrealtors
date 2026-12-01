@@ -62,8 +62,13 @@ describe('sitemap.xml', () => {
     expect(urls.filter((u) => u === `${SITE_URL}/locations/pune`)).toHaveLength(1);
     // entries without id/slug must be skipped
     expect(urls.filter((u) => u.includes('undefined'))).toHaveLength(0);
-    // every entry has a valid lastModified date
-    entries.forEach((e) => expect(e.lastModified instanceof Date && !isNaN(e.lastModified)).toBe(true));
+    // lastModified is either absent (no real edit date) or a valid date —
+    // never a fake "now" stamped on static routes.
+    entries.forEach((e) => {
+      if (e.lastModified !== undefined) expect(e.lastModified instanceof Date && !isNaN(e.lastModified)).toBe(true);
+    });
+    expect(entries.find((e) => e.url === `${SITE_URL}/about`).lastModified).toBeUndefined();
+    expect(urls).toContain(`${SITE_URL}/properties/krisala-new-wakad`);
   });
 
   test('still returns static routes when all data sources fail', async () => {

@@ -7,6 +7,7 @@ import QueryProvider from "@/src/providers/QueryProvider";
 import ContactModal from "./Modal/ContactModal";
 import StickySectionNav from "./Developers/StickySectionNav";
 import PropertySectionNav from "./Properties/PropertySectionNav";
+import { isAdLandingPath } from "@/lib/data/adLandingPages";
 
 export default function ConditionalLayout({ children, navBuilders = [], navLocations = [] }) {
   const pathname = usePathname();
@@ -15,7 +16,7 @@ export default function ConditionalLayout({ children, navBuilders = [], navLocat
   const isDeveloperPage =
     pathname === "/developers" || pathname?.startsWith("/developers/");
   const isPropertyPage = pathname?.startsWith("/properties/");
-  const isKohinoorAdPage = pathname === "/properties/kohinoor-avantara-wakad";
+  const isAdLandingPage = isAdLandingPath(pathname);
   const isSearchPage = pathname === "/search";
   const isSubdomainPage = pathname?.startsWith("/sub/");
 
@@ -23,7 +24,7 @@ export default function ConditionalLayout({ children, navBuilders = [], navLocat
     return <>{children}</>;
   }
 
-  if (isKohinoorAdPage) {
+  if (isAdLandingPage) {
     return <main>{children}</main>;
   }
 

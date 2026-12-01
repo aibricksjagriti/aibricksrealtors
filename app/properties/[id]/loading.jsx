@@ -2,15 +2,16 @@
 
 import { useParams } from "next/navigation";
 import {
-  KohinoorAdLandingSkeleton,
+  AdLandingSkeleton,
   PropertyDetailSkeleton,
 } from "@/src/skeletons/PropertyDetailSkeleton";
+import { getAdLandingConfig } from "@/lib/data/adLandingPages";
 
 export default function PropertyLoading() {
   const { id } = useParams();
 
-  if (id === "kohinoor-avantara-wakad") {
-    return <KohinoorAdLandingSkeleton />;
+  if (getAdLandingConfig(id)) {
+    return <AdLandingSkeleton />;
   }
 
   return <PropertyDetailSkeleton />;
