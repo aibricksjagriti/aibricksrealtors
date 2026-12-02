@@ -161,14 +161,16 @@ function renderLanding(
 ) {
   const projectRera = cleanPropertyText(property?.description).match(/\bPR\d{8,}\b/i)?.[0];
   const url = `https://www.aibricksrealtors.com/properties/${slug}`;
+  const pageTitle = cleanPropertyText(property?.metaTitle) || landing.metaTitle;
+  const pageDescription = cleanPropertyText(property?.metaDescription) || landing.metaDescription;
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebPage",
-        name: landing.metaTitle,
+        name: pageTitle,
         url,
-        description: landing.metaDescription,
+        description: pageDescription,
         primaryImageOfPage: property?.mainPropertyImage,
       },
       {

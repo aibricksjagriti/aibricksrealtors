@@ -85,6 +85,10 @@ export default function AdLandingPage({ config, property }) {
   const adminPrice = money(property?.priceRangeMin || property?.price);
   const adminPossession = formatPossession(property?.possessionDate);
   const possession = adminPossession || config.possession;
+  // A headline typed in admin replaces the whole default headline. Mixing an
+  // admin line with a default line produced two unrelated sentences.
+  const adminHeadline = [property?.landingHeroTitle, property?.landingHeroTitleAccent].filter(filled).map((t) => t.trim());
+  const [headline, headlineAccent] = adminHeadline.length ? adminHeadline : [hero.title, hero.titleAccent];
   const heroChips = [
     adminConfigs || hero.chips[0],
     adminPrice ? `From ${adminPrice}*` : hero.chips[1],
@@ -226,7 +230,7 @@ export default function AdLandingPage({ config, property }) {
           <div className="relative mx-auto w-full max-w-7xl px-5 pb-14 pt-32 text-white [text-shadow:0_3px_22px_rgba(0,0,0,0.9),0_1px_3px_rgba(0,0,0,0.95)] sm:pb-20 lg:px-8 lg:pb-24">
             <p className="mb-5 text-xs font-bold uppercase tracking-[0.28em] text-white/85">{config.developer} · {location}, Pune</p>
             <h1 className="max-w-4xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-              {clean(property?.landingHeroTitle, hero.title)}<br /><span className="text-white">{clean(property?.landingHeroTitleAccent, hero.titleAccent)}</span>
+              {headline}{headlineAccent && <><br /><span className="text-white">{headlineAccent}</span></>}
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">{clean(property?.landingHeroText, hero.text)}</p>
             <div className="mt-7 flex flex-wrap gap-2 text-sm font-semibold">
