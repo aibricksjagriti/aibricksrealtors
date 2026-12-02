@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Building2, MapPin, IndianRupee, Home, Briefcase, Image as ImageIcon, Plus } from "lucide-react";
 import { propertiesAPI, developersAPI, localitiesAPI, citiesAPI } from "@/src/admin/utils/api";
 import SeoFieldsSection from "@/src/admin/components/SeoFieldsSection";
+import { getAdLandingConfig } from "@/lib/data/adLandingPages";
 import Link from "next/link";
 import "@/src/admin/styles/admin.css";
 
@@ -169,7 +170,14 @@ export default function EditPropertyPage() {
     metaDescription: "",
     metaKeywords: "",
     canonicalUrl: "",
+
+    // Campaign landing page headline (only used on ad landing pages)
+    landingHeroTitle: "",
+    landingHeroTitleAccent: "",
+    landingHeroText: "",
   });
+  // Set when this property's slug has a campaign landing page.
+  const [landingConfig, setLandingConfig] = useState(null);
 
   const [developers, setDevelopers] = useState([]);
   const [allCities, setAllCities] = useState([]);
@@ -479,7 +487,12 @@ export default function EditPropertyPage() {
           metaDescription: getValue(property.metaDescription),
           metaKeywords: getValue(property.metaKeywords),
           canonicalUrl: getValue(property.canonicalUrl),
+
+          landingHeroTitle: getValue(property.landingHeroTitle),
+          landingHeroTitleAccent: getValue(property.landingHeroTitleAccent),
+          landingHeroText: getValue(property.landingHeroText),
         });
+        setLandingConfig(getAdLandingConfig(property.slug));
       } else {
         setError("Property not found");
       }
@@ -833,7 +846,8 @@ export default function EditPropertyPage() {
       });
 
       // Always send SEO fields so they can be cleared from the admin panel
-      ["metaTitle", "metaDescription", "metaKeywords", "canonicalUrl"].forEach((key) => {
+      // (and landing headline fields, so clearing one restores the default text)
+      ["metaTitle", "metaDescription", "metaKeywords", "canonicalUrl", "landingHeroTitle", "landingHeroTitleAccent", "landingHeroText"].forEach((key) => {
         submitData[key] = formData[key] ?? "";
       });
 
@@ -1581,6 +1595,27 @@ export default function EditPropertyPage() {
                 </select>
               </div>
             </div>
+
+            {landingConfig && (
+              <div className="pt-4 border-t border-gray-200">
+                <h3 className="font-semibold text-gray-700 mb-1">Campaign landing page headline</h3>
+                <p className="text-xs text-gray-400 mb-4">The big title at the top of the ad landing page. Leave a box empty to use the default text shown in grey.</p>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline – line 1</label>
+                    <input name="landingHeroTitle" value={formData.landingHeroTitle} onChange={handleChange} className="admin-input w-full" placeholder={landingConfig.hero.title} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline – line 2</label>
+                    <input name="landingHeroTitleAccent" value={formData.landingHeroTitleAccent} onChange={handleChange} className="admin-input w-full" placeholder={landingConfig.hero.titleAccent} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Text under the headline</label>
+                    <textarea name="landingHeroText" value={formData.landingHeroText} onChange={handleChange} rows={3} className="admin-input w-full" placeholder={landingConfig.hero.text} />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-gray-200">
               <h3 className="font-semibold text-gray-700 mb-1">SEO</h3>
