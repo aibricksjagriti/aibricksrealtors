@@ -1599,15 +1599,15 @@ export default function EditPropertyPage() {
             {landingConfig && (
               <div className="pt-4 border-t border-gray-200">
                 <h3 className="font-semibold text-gray-700 mb-1">Campaign landing page headline</h3>
-                <p className="text-xs text-gray-400 mb-4">The big title at the top of the ad landing page. Leave a box empty to use the default text shown in grey.</p>
+                <p className="text-xs text-gray-400 mb-4">The big title at the top of the ad landing page. Leave both headline boxes empty to use the default headline shown in grey. This does not change the Property Title.</p>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline – line 1</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline</label>
                     <input name="landingHeroTitle" value={formData.landingHeroTitle} onChange={handleChange} className="admin-input w-full" placeholder={landingConfig.hero.title} />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline – line 2</label>
-                    <input name="landingHeroTitleAccent" value={formData.landingHeroTitleAccent} onChange={handleChange} className="admin-input w-full" placeholder={landingConfig.hero.titleAccent} />
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline – second line <span className="font-normal text-gray-400">(optional, shown below the headline)</span></label>
+                    <input name="landingHeroTitleAccent" value={formData.landingHeroTitleAccent} onChange={handleChange} className="admin-input w-full" placeholder={formData.landingHeroTitle ? "" : landingConfig.hero.titleAccent} />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Text under the headline</label>
