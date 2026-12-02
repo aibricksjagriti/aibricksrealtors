@@ -6,6 +6,20 @@ import { authorizeProperty } from '@/lib/middleware/authorize';
 import logger from '@/lib/logger';
 import { convertTimestamps } from '@/lib/utils/timestampConverter';
 import { normalizeFloorPlansFromBody } from '@/lib/utils/floorPlans';
+import { getPropertySlug } from '@/lib/utils/propertySlug';
+
+// Public pages live at /properties/<slug>, not /properties/<doc id>, so purge
+// every URL the property can be reached at or an admin edit stays hidden
+// behind the page cache.
+const revalidatePropertyPaths = (id, property) => {
+  const paths = new Set([`/properties/${id}`]);
+  if (property) {
+    paths.add(`/properties/${getPropertySlug(property)}`);
+    (property.previousSlugs || []).forEach((slug) => paths.add(`/properties/${slug}`));
+  }
+  paths.forEach((path) => revalidatePath(path));
+  revalidatePath('/properties');
+};
 
 // GET - Get property by ID (public)
 export async function GET(req, { params }) {
@@ -90,10 +104,9 @@ export async function PUT(req, { params }) {
     }
 
     revalidateTag('properties');
-    // The /properties/[id] page reads Firestore directly in generateMetadata,
-    // so it isn't covered by the 'properties' tag — purge its route cache too
-    // so edited SEO meta (title, description, canonical) reflects immediately.
-    revalidatePath(`/properties/${id}`);
+    // The /properties/[id] page reads Firestore directly, so it isn't covered
+    // by the 'properties' tag — purge its route cache too.
+    revalidatePropertyPaths(id, property);
 
     // Convert Firestore timestamps to ISO strings
     const propertyWithConvertedDates = convertTimestamps(property);

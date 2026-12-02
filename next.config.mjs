@@ -15,6 +15,12 @@ const nextConfig = {
     }));
   },
   images: {
+    // Vercel's image optimizer quota is exhausted: any size not already cached
+    // returns 402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED, which showed up as
+    // blank property photos on phones (phone widths were the uncached ones).
+    // Serve images straight from storage instead. Remove this only after
+    // upgrading the Vercel plan or moving to a custom image loader.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
