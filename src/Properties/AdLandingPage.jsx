@@ -22,6 +22,35 @@ const money = (value) => {
 const clean = (value, fallback) =>
   typeof value === "string" && value.trim() ? value.trim() : fallback;
 
+const filled = (value) =>
+  value !== null && value !== undefined && String(value).trim() !== "";
+
+// "3 BHK" -> "3BHK", the key format used by config units and floor plan names.
+const unitKey = (value) => String(value || "").replace(/\s/g, "").toUpperCase();
+
+// ["3 BHK", "4 BHK"] -> "3 & 4 BHK"
+const configurationLabel = (subTypes) => {
+  const types = (Array.isArray(subTypes) ? subTypes : []).map((t) => String(t).trim()).filter(Boolean);
+  if (!types.length) return null;
+  if (types.every((t) => /^\d+(\.\d+)?\s*BHK$/i.test(t))) {
+    const counts = types.map((t) => t.match(/^[\d.]+/)[0]);
+    return `${counts.length > 1 ? `${counts.slice(0, -1).join(", ")} & ${counts.at(-1)}` : counts[0]} BHK`;
+  }
+  return types.join(", ");
+};
+
+const formatPossession = (value) => {
+  if (!filled(value)) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).trim();
+  return date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+};
+
+const sqft = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? `${n.toLocaleString("en-IN")} sq. ft.` : null;
+};
+
 const findRera = (property) =>
   clean(property?.description, "").match(/\bPR\d{8,}\b/i)?.[0] ||
   (String(property?.reraRegistrationNumber || "").startsWith("PR")
@@ -49,6 +78,52 @@ export default function AdLandingPage({ config, property }) {
   const plans = Array.isArray(property?.floorPlans) ? property.floorPlans : [];
   const projectRera = findRera(property);
   const { hero, project, residences: residenceCopy, neighbourhood } = config;
+
+  // Admin fields win over the config copy, so edits in admin show on the page.
+  // The config only fills what admin leaves empty (and the design headlines).
+  const adminConfigs = configurationLabel(property?.subTypes);
+  const adminPrice = money(property?.priceRangeMin || property?.price);
+  const adminPossession = formatPossession(property?.possessionDate);
+  const possession = adminPossession || config.possession;
+  const heroChips = [
+    adminConfigs || hero.chips[0],
+    adminPrice ? `From ${adminPrice}*` : hero.chips[1],
+    adminPossession ? `Possession ${adminPossession.split(" ").at(-1)}` : hero.chips[2],
+  ].filter(Boolean);
+  const stats = config.stats.map(([value, label]) => {
+    if (label === "Towers" && filled(property?.numberOfTowers)) return [String(property.numberOfTowers), label];
+    if (label === "Floors" && filled(property?.totalFloors)) return [String(property.totalFloors), label];
+    if (label === "Residences" && adminConfigs) return [adminConfigs, label];
+    return [value, label];
+  });
+  const adminParagraphs = String(property?.description || "")
+    .split(/\n\s*\n|\r?\n/)
+    .map((text) => text.trim())
+    .filter(Boolean);
+  const paragraphs = adminParagraphs.length ? adminParagraphs : project.paragraphs;
+  const address =
+    [property?.streetName, property?.subLocality, property?.locality, property?.city]
+      .filter(filled)
+      .join(", ") || neighbourhood.address;
+
+  // One card per configuration in admin (falling back to the config units),
+  // with carpet area from admin and the starting price on the smallest unit.
+  const units = useMemo(() => {
+    const adminTypes = Array.isArray(property?.subTypes) ? property.subTypes.filter(filled) : [];
+    if (!adminTypes.length && !adminPrice) return residenceCopy.units;
+    const base = adminTypes.length
+      ? adminTypes.map((type) => residenceCopy.units.find((u) => u.key === unitKey(type)) || { key: unitKey(type), area: "Spacious residences", price: "Price on request" })
+      : residenceCopy.units;
+    const carpet = Array.isArray(property?.carpetArea) ? property.carpetArea : [];
+    return base.map((unit, index) => {
+      const area = sqft(carpet.find((entry) => unitKey(entry?.subType) === unit.key)?.area);
+      return {
+        ...unit,
+        area: area ? `${area} carpet` : unit.area,
+        price: index === 0 && adminPrice ? `From ${adminPrice}*` : unit.price,
+      };
+    });
+  }, [property, adminPrice, residenceCopy]);
 
   useEffect(() => {
     if (leadCompleted || leadSource) return undefined;
@@ -84,7 +159,7 @@ export default function AdLandingPage({ config, property }) {
 
   // Floor-plan data from admin wins; the config supplies copy until it exists.
   const residences = useMemo(() => {
-    return residenceCopy.units.map((unit) => {
+    return units.map((unit) => {
       const matching = plans.filter((plan) =>
         String(plan?.name || "").replace(/\s/g, "").toUpperCase().includes(unit.key),
       );
@@ -100,7 +175,7 @@ export default function AdLandingPage({ config, property }) {
         price: lowest ? `From ${lowest}` : unit.price,
       };
     });
-  }, [plans, residenceCopy]);
+  }, [plans, units]);
 
   const openLead = (source) => setLeadSource(source);
   const leadProps = {
@@ -111,9 +186,10 @@ export default function AdLandingPage({ config, property }) {
   };
   const reraLine = [
     projectRera && `MahaRERA No. ${projectRera}`,
-    config.possession && `RERA possession: ${config.possession}`,
+    possession && `RERA possession: ${possession}`,
   ].filter(Boolean).join(" · ");
-  const configLabel = config.stats.find(([, label]) => label === "Residences")?.[0]
+  const configLabel = adminConfigs
+    || config.stats.find(([, label]) => label === "Residences")?.[0]
     || hero.chips[0];
 
   return (
@@ -154,7 +230,7 @@ export default function AdLandingPage({ config, property }) {
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">{hero.text}</p>
             <div className="mt-7 flex flex-wrap gap-2 text-sm font-semibold">
-              {hero.chips.map((chip) => <span key={chip} className="rounded-full border border-white/30 bg-white/10 px-4 py-2">{chip}</span>)}
+              {heroChips.map((chip) => <span key={chip} className="rounded-full border border-white/30 bg-white/10 px-4 py-2">{chip}</span>)}
             </div>
             {reraLine && <p className="mt-4 text-xs font-semibold tracking-wide text-white/70">{reraLine}</p>}
             <div className="mt-8 flex flex-wrap gap-3">
@@ -166,7 +242,7 @@ export default function AdLandingPage({ config, property }) {
 
         <section className="ad-landing-reveal border-b border-black/10 bg-[#f5f5f7]">
           <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-[#d2d2d7] px-5 py-7 text-center sm:grid-cols-4 lg:px-8">
-            {config.stats.map(([value, label]) => <div key={label} className="px-3 py-2"><strong className="block text-2xl sm:text-3xl">{value}</strong><span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[#6e6e73]">{label}</span></div>)}
+            {stats.map(([value, label]) => <div key={label} className="px-3 py-2"><strong className="block text-2xl sm:text-3xl">{value}</strong><span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[#6e6e73]">{label}</span></div>)}
           </div>
         </section>
 
@@ -174,7 +250,7 @@ export default function AdLandingPage({ config, property }) {
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{project.eyebrow}</p>
           <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
             <h2 className="text-4xl font-bold leading-tight sm:text-5xl">{project.title}<br /><span className="text-[#54755e]">{project.titleAccent}</span></h2>
-            <div className="space-y-5 text-base leading-7 text-[#6e6e73]">{project.paragraphs.map((text) => <p key={text}>{text}</p>)}<button onClick={() => openLead("Project overview")} className="inline-flex items-center gap-2 border-b border-[#101b18] pb-1 font-bold text-[#101b18]">Request project details <ArrowUpRight size={17} /></button></div>
+            <div className="space-y-5 text-base leading-7 text-[#6e6e73]">{paragraphs.map((text) => <p key={text}>{text}</p>)}<button onClick={() => openLead("Project overview")} className="inline-flex items-center gap-2 border-b border-[#101b18] pb-1 font-bold text-[#101b18]">Request project details <ArrowUpRight size={17} /></button></div>
           </div>
         </section>
 
@@ -207,11 +283,11 @@ export default function AdLandingPage({ config, property }) {
               <p className="leading-7 text-[#6e6e73]">{neighbourhood.text}</p>
             </div>
             <div className="mt-12 grid gap-4 md:grid-cols-3">{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-8 block text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
-            <div className="mt-8 flex items-center gap-2 text-sm text-[#6e6e73]"><MapPin size={18} /> {neighbourhood.address}</div>
+            <div className="mt-8 flex items-center gap-2 text-sm text-[#6e6e73]"><MapPin size={18} /> {address}</div>
             <div className="mt-8 overflow-hidden rounded-2xl border border-black/10 bg-white p-2">
               <iframe
                 title={`${projectName} location map`}
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(neighbourhood.address)}&z=14&output=embed`}
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=14&output=embed`}
                 className="h-80 w-full rounded-xl border-0 sm:h-96"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

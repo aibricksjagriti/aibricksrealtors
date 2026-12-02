@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
+import { revalidateTag, revalidatePath } from 'next/cache';
 import propertyModel from '@/lib/models/Property';
 import { protect, optionalAuth } from '@/lib/middleware/auth';
 import logger from '@/lib/logger';
 import { convertTimestamps } from '@/lib/utils/timestampConverter';
 import { normalizeFloorPlansFromBody } from '@/lib/utils/floorPlans';
+import { getPropertySlug } from '@/lib/utils/propertySlug';
 
 // GET - Get all properties (public, but can filter by user if authenticated)
 export async function GET(req) {
@@ -119,6 +120,9 @@ export async function POST(req) {
     const property = await propertyModel.create(propertyData);
 
     revalidateTag('properties');
+    // A campaign landing page may already be cached at this slug without its
+    // admin record; purge it so the new photos and details show straight away.
+    revalidatePath(`/properties/${getPropertySlug(property)}`);
 
     // Convert Firestore timestamps to ISO strings
     const propertyWithConvertedDates = convertTimestamps(property);
