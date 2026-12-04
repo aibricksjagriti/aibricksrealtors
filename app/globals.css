@@ -242,10 +242,27 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Campaign landing page motion (src/Properties/AdLandingPage.jsx). */
+/* --hero-pos-m / --hero-pos-d are the focus points set in admin. The settle
+   zoom starts from the same point so it never pushes the subject out. */
 .ad-landing-page .ad-landing-hero-image {
   filter: brightness(1.08) saturate(1.06);
-  transform-origin: 55% 50%;
+  object-position: var(--hero-pos-m, 50% 50%);
+  transform-origin: var(--hero-pos-m, 55% 50%);
   animation: ad-landing-hero-settle 16s ease-out both;
+}
+
+/* "Show the whole photo" on phones: no settle zoom, it would crop the edges. */
+@media (max-width: 639px) {
+  .ad-landing-page .ad-landing-hero-image[data-whole] {
+    animation: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .ad-landing-page .ad-landing-hero-image {
+    object-position: var(--hero-pos-d, 50% 50%);
+    transform-origin: var(--hero-pos-d, 55% 50%);
+  }
 }
 
 .ad-landing-page .ad-landing-reveal {
@@ -267,12 +284,16 @@ h1, h2, h3, h4, h5, h6 {
     box-shadow 0.45s ease;
 }
 
-.ad-landing-page article:hover {
-  transform: translateY(-6px);
-}
+/* Lift on hover only where there is a mouse; on phones a tap left cards
+   stuck in the lifted state. */
+@media (hover: hover) {
+  .ad-landing-page article:hover {
+    transform: translateY(-6px);
+  }
 
-.ad-landing-page button:hover {
-  transform: translateY(-2px);
+  .ad-landing-page button:hover {
+    transform: translateY(-2px);
+  }
 }
 
 @keyframes ad-landing-hero-settle {

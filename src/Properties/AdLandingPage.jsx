@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, MapPin, MessageCircle, Phone } from "lucide-react";
 
@@ -9,6 +9,7 @@ import {
   MAIN_CONTACT_TEL,
   MAIN_CONTACT_WHATSAPP,
 } from "@/lib/constants/contact";
+import { getLandingContractors, getLandingHero } from "@/lib/utils/landingHero";
 import LeadCaptureModal from "@/src/LeadCapture/LeadCaptureModal";
 import BookSiteVisitModal from "@/src/Properties/BookSiteVisitModal";
 
@@ -78,6 +79,9 @@ export default function AdLandingPage({ config, property }) {
   const plans = Array.isArray(property?.floorPlans) ? property.floorPlans : [];
   const projectRera = findRera(property);
   const { hero, project, residences: residenceCopy, neighbourhood } = config;
+  const heroImage = getLandingHero(property, config);
+  const wholeOnPhone = heroImage.mobileFit === "whole";
+  const { list: contractors, eyebrow: contractorsEyebrow, title: contractorsTitle } = getLandingContractors(property, config);
 
   // Admin fields win over the config copy, so edits in admin show on the page.
   // The config only fills what admin leaves empty (and the design headlines).
@@ -94,17 +98,18 @@ export default function AdLandingPage({ config, property }) {
     adminPrice ? `From ${adminPrice}*` : hero.chips[1],
     adminPossession ? `Possession ${adminPossession.split(" ").at(-1)}` : hero.chips[2],
   ].filter(Boolean);
-  const stats = config.stats.map(([value, label]) => {
-    if (label === "Towers" && filled(property?.numberOfTowers)) return [String(property.numberOfTowers), label];
-    if (label === "Floors" && filled(property?.totalFloors)) return [String(property.totalFloors), label];
-    if (label === "Residences" && adminConfigs) return [adminConfigs, label];
-    return [value, label];
+  const stats = config.stats.map(([value, label, highlight]) => {
+    if (config.lockFacts) return [value, label, highlight];
+    if (label === "Towers" && filled(property?.numberOfTowers)) return [String(property.numberOfTowers), label, highlight];
+    if (label === "Floors" && filled(property?.totalFloors)) return [String(property.totalFloors), label, highlight];
+    if (label === "Residences" && adminConfigs) return [adminConfigs, label, highlight];
+    return [value, label, highlight];
   });
   const adminParagraphs = String(property?.description || "")
     .split(/\n\s*\n|\r?\n/)
     .map((text) => text.trim())
     .filter(Boolean);
-  const paragraphs = adminParagraphs.length ? adminParagraphs : project.paragraphs;
+  const paragraphs = adminParagraphs.length && !config.lockFacts ? adminParagraphs : project.paragraphs;
   const address =
     [property?.streetName, property?.subLocality, property?.locality, property?.city]
       .filter(filled)
@@ -174,7 +179,9 @@ export default function AdLandingPage({ config, property }) {
         name: unit.key.replace("BHK", " BHK"),
         image: matching[0]?.image,
         area: areas.length
-          ? `${Math.min(...areas)}–${Math.max(...areas)} sq. ft.`
+          ? Math.min(...areas) === Math.max(...areas)
+            ? sqft(areas[0])
+            : `${Math.min(...areas).toLocaleString("en-IN")}–${Math.max(...areas).toLocaleString("en-IN")} sq. ft.`
           : unit.area,
         price: lowest ? `From ${lowest}` : unit.price,
       };
@@ -197,10 +204,10 @@ export default function AdLandingPage({ config, property }) {
     || hero.chips[0];
 
   return (
-    <div ref={pageRef} className="ad-landing-page min-h-screen bg-[#fbfbfd] text-[#1d1d1f] [font-family:var(--font-sans)] [&_h1]:[font-family:var(--font-sans)] [&_h2]:[font-family:var(--font-sans)] [&_h3]:[font-family:var(--font-sans)]">
+    <div ref={pageRef} className="ad-landing-page min-h-screen bg-[#fbfbfd] pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0 text-[#1d1d1f] [font-family:var(--font-sans)] [&_h1]:[font-family:var(--font-sans)] [&_h2]:[font-family:var(--font-sans)] [&_h3]:[font-family:var(--font-sans)]">
       <header className="fixed inset-x-0 top-0 z-50 !border-b !border-black/10 !bg-[#fbfbfd]/95 !text-[#1d1d1f] shadow-sm backdrop-blur-xl">
-        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-5 lg:px-8">
-          <a href="#top" className="text-sm font-bold uppercase tracking-[0.2em]" aria-label={`${projectName} home`}>
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-18 sm:px-5 lg:px-8">
+          <a href="#top" className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] sm:text-sm sm:tracking-[0.2em]" aria-label={`${projectName} home`}>
             {config.navLabel}
           </a>
           <nav className="hidden items-center gap-7 text-sm font-semibold lg:flex" aria-label="Landing page navigation">
@@ -209,7 +216,7 @@ export default function AdLandingPage({ config, property }) {
             <a href="#amenities" className="hover:text-[#6e6e73]">Amenities</a>
             <a href="#location" className="hover:text-[#6e6e73]">Location</a>
           </nav>
-          <button onClick={() => openLead("Header enquiry")} className="group inline-flex items-center gap-3 rounded-full !bg-[#101b18] py-1.5 pl-5 pr-1.5 text-sm font-bold !text-white shadow-[0_8px_24px_rgba(16,27,24,0.28)] ring-1 ring-[#101b18] transition hover:!bg-[#29483d] hover:shadow-[0_12px_30px_rgba(16,27,24,0.34)]">
+          <button onClick={() => openLead("Header enquiry")} className="group inline-flex shrink-0 items-center gap-2 rounded-full !bg-[#101b18] py-1.5 pl-4 pr-1.5 text-sm sm:gap-3 sm:pl-5 font-bold !text-white shadow-[0_8px_24px_rgba(16,27,24,0.28)] ring-1 ring-[#101b18] transition hover:!bg-[#29483d] hover:shadow-[0_12px_30px_rgba(16,27,24,0.34)]">
             Enquire now
             <span className="grid h-8 w-8 place-items-center rounded-full bg-white/12 transition group-hover:rotate-45 group-hover:bg-white group-hover:text-[#101b18]">
               <ArrowUpRight size={16} />
@@ -219,60 +226,110 @@ export default function AdLandingPage({ config, property }) {
       </header>
 
       <main id="top">
-        <section className="relative flex min-h-[92svh] items-end overflow-hidden bg-[#101b18] pt-18">
-          {gallery[0] ? (
-            <Image src={gallery[0]} alt={`${projectName} residential project in ${location}`} fill priority sizes="100vw" className="ad-landing-hero-image object-cover" />
-          ) : (
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_20%,#29483d_0%,#101b18_55%,#070d0b_100%)]" />
-          )}
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.16)_0%,rgba(0,0,0,0.03)_45%,rgba(0,0,0,0.64)_100%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_22%_78%,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.38)_28%,transparent_62%)]" />
-          <div className="relative mx-auto w-full max-w-7xl px-5 pb-14 pt-32 text-white [text-shadow:0_3px_22px_rgba(0,0,0,0.9),0_1px_3px_rgba(0,0,0,0.95)] sm:pb-20 lg:px-8 lg:pb-24">
-            <p className="mb-5 text-xs font-bold uppercase tracking-[0.28em] text-white/85">{config.developer} · {location}, Pune</p>
-            <h1 className="max-w-4xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+        {/* Phones: photo on top, text below it, so the text never covers the
+            subject. Larger screens: text over a full-bleed photo. The focus
+            point set in admin decides which part of the photo stays in view. */}
+        <section
+          className="relative overflow-hidden bg-[#101b18] pt-[calc(4rem+1px)] sm:flex sm:min-h-[92svh] sm:items-end sm:pt-[calc(4.5rem+1px)]"
+          style={{
+            "--hero-pos-d": `${heroImage.desktop.x}% ${heroImage.desktop.y}%`,
+            "--hero-pos-m": `${heroImage.mobile.x}% ${heroImage.mobile.y}%`,
+            "--hero-ratio": wholeOnPhone ? String(heroImage.mobileRatio || 16 / 9) : undefined,
+          }}
+        >
+          <div className={`relative mx-auto w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-[calc(4.5rem+1px)] sm:aspect-auto sm:max-h-none ${wholeOnPhone ? "aspect-[var(--hero-ratio)]" : "aspect-square max-h-[56svh]"}`}>
+            {heroImage.desktopImage ? (
+              <HeroPicture desktop={heroImage.desktopImage} mobile={heroImage.mobileImage} whole={wholeOnPhone} alt={`${projectName} residential project in ${location}`} />
+            ) : (
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_20%,#29483d_0%,#101b18_55%,#070d0b_100%)]" />
+            )}
+            <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101b18] to-transparent sm:hidden ${wholeOnPhone ? "h-1/6" : "h-1/4"}`} />
+            <div className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgba(0,0,0,0.16)_0%,rgba(0,0,0,0.03)_45%,rgba(0,0,0,0.64)_100%)] sm:block" />
+            <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_at_22%_78%,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.38)_28%,transparent_62%)] sm:block" />
+          </div>
+          <div className={`relative mx-auto w-full max-w-7xl px-5 pb-8 text-white sm:mt-0 ${wholeOnPhone ? "pt-5" : "-mt-6"} sm:pb-20 sm:pt-24 sm:[text-shadow:0_3px_22px_rgba(0,0,0,0.9),0_1px_3px_rgba(0,0,0,0.95)] lg:px-8 lg:pb-24`}>
+            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-white/80 sm:mb-5 sm:text-xs sm:tracking-[0.28em] sm:text-white/85">{config.developer} · {location}, Pune</p>
+            <h1 className="max-w-4xl text-[2.25rem] font-bold leading-[1.08] tracking-tight sm:text-6xl sm:leading-[1.05] lg:text-7xl">
               {headline}{headlineAccent && <><br /><span className="text-white">{headlineAccent}</span></>}
             </h1>
-            <p className="mt-6 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">{clean(property?.landingHeroText, hero.text)}</p>
-            <div className="mt-7 flex flex-wrap gap-2 text-sm font-semibold">
-              {heroChips.map((chip) => <span key={chip} className="rounded-full border border-white/30 bg-white/10 px-4 py-2">{chip}</span>)}
+            <p className="mt-4 max-w-2xl text-[15px] leading-6 text-white/80 sm:mt-6 sm:text-lg sm:leading-7 sm:text-white/85">{clean(property?.landingHeroText, hero.text)}</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold sm:mt-7 sm:text-sm">
+              {heroChips.map((chip) => <span key={chip} className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 sm:px-4 sm:py-2">{chip}</span>)}
             </div>
-            {reraLine && <p className="mt-4 text-xs font-semibold tracking-wide text-white/70">{reraLine}</p>}
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button onClick={() => openLead("Hero price and floor plan")} className="inline-flex items-center gap-2 rounded-full bg-[#fbfbfd] px-6 py-3.5 font-bold text-[#101b18] shadow-xl shadow-black/15 [text-shadow:none] hover:bg-white">Get price &amp; floor plans <ArrowUpRight size={18} /></button>
-              <button type="button" onClick={() => setSiteVisitOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-6 py-3.5 font-bold text-white hover:bg-white/10">Book a site visit <ArrowUpRight size={18} /></button>
+            {reraLine && <p className="mt-3 text-[11px] font-semibold leading-5 tracking-wide text-white/65 sm:mt-4 sm:text-xs sm:text-white/70">{reraLine}</p>}
+            <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
+              <button onClick={() => openLead("Hero price and floor plan")} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#fbfbfd] px-6 py-3.5 font-bold text-[#101b18] shadow-xl shadow-black/15 [text-shadow:none] hover:bg-white">Get price &amp; floor plans <ArrowUpRight size={18} /></button>
+              <button type="button" onClick={() => setSiteVisitOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-6 py-3.5 font-bold text-white hover:bg-white/10">Book a site visit <ArrowUpRight size={18} /></button>
             </div>
           </div>
         </section>
 
         <section className="ad-landing-reveal border-b border-black/10 bg-[#f5f5f7]">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-[#d2d2d7] px-5 py-7 text-center sm:grid-cols-4 lg:px-8">
-            {stats.map(([value, label]) => <div key={label} className="px-3 py-2"><strong className="block text-2xl sm:text-3xl">{value}</strong><span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[#6e6e73]">{label}</span></div>)}
+          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-y-5 px-5 py-7 text-center sm:grid-cols-4 sm:divide-x sm:divide-[#d2d2d7] lg:px-8">
+            {stats.map(([value, label, highlight]) => <div key={label} className="px-2 py-1 sm:px-3 sm:py-2"><strong className={`block text-xl leading-tight sm:text-3xl ${highlight ? "text-[#54755e]" : ""}`}>{highlight ? <span className="rounded-lg bg-[#54755e]/12 px-2 py-0.5">{value}</span> : value}</strong><span className={`mt-1 block text-xs font-bold uppercase tracking-widest ${highlight ? "text-[#54755e]" : "text-[#6e6e73]"}`}>{label}</span></div>)}
           </div>
         </section>
 
-        <section id="project" className="ad-landing-reveal mx-auto max-w-7xl scroll-mt-24 px-5 py-20 lg:px-8 lg:py-28">
+        <section id="project" className="ad-landing-reveal mx-auto max-w-7xl scroll-mt-24 px-5 py-14 sm:py-20 lg:px-8 lg:py-28">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{project.eyebrow}</p>
           <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-            <h2 className="text-4xl font-bold leading-tight sm:text-5xl">{project.title}<br /><span className="text-[#54755e]">{project.titleAccent}</span></h2>
-            <div className="space-y-5 text-base leading-7 text-[#6e6e73]">{paragraphs.map((text) => <p key={text}>{text}</p>)}<button onClick={() => openLead("Project overview")} className="inline-flex items-center gap-2 border-b border-[#101b18] pb-1 font-bold text-[#101b18]">Request project details <ArrowUpRight size={17} /></button></div>
+            <h2 className="text-3xl font-bold leading-tight sm:text-5xl">{project.title}<br /><span className="text-[#54755e]">{project.titleAccent}</span></h2>
+            <div className="space-y-5 text-base leading-7 text-[#6e6e73]">{paragraphs.map((text, i) => <p key={`${i}-${text}`}>{text}</p>)}<button onClick={() => openLead("Project overview")} className="inline-flex items-center gap-2 border-b border-[#101b18] pb-1 font-bold text-[#101b18]">Request project details <ArrowUpRight size={17} /></button></div>
           </div>
+          {config.highlights?.length > 0 && (
+            <div className="mt-10 grid gap-3 sm:mt-14 sm:gap-4 md:grid-cols-3">
+              {config.highlights.map(([value, text], i) => (
+                <div key={text} className="flex items-center gap-4 rounded-2xl bg-[#101b18] px-5 py-4 text-white sm:block sm:p-7">
+                  <span className="text-xs font-bold text-[#9fc4a8]">0{i + 1}</span>
+                  <strong className="block text-xl sm:mt-8 sm:text-3xl">{value}</strong>
+                  <p className="ml-auto max-w-[45%] text-right text-sm leading-5 text-white/70 sm:ml-0 sm:mt-1 sm:max-w-none sm:text-left">{text}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        <section id="residences" className="ad-landing-reveal scroll-mt-24 bg-[#f5f5f7] py-20 text-[#1d1d1f] lg:py-28">
+        {contractors.length > 0 && (
+          <section id="contractors" className="ad-landing-reveal scroll-mt-24 border-t border-black/10 py-14 sm:py-20 lg:py-28">
+            <div className="mx-auto max-w-7xl px-5 lg:px-8">
+              <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{contractorsEyebrow}</p>
+              <h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{contractorsTitle}</h2>
+              <div className={`mt-8 grid gap-5 sm:mt-12 sm:gap-6 ${contractors.length > 1 ? "md:grid-cols-2" : ""}`}>
+                {contractors.map((contractor, index) => (
+                  <article key={`${index}-${contractor.name}`} className={`overflow-hidden rounded-2xl bg-[#f5f5f7] ${contractors.length === 1 ? "md:grid md:grid-cols-[0.9fr_1.1fr]" : ""}`}>
+                    {contractor.image && (
+                      <div className={`relative aspect-[4/3] ${contractor.imageFit === "contain" ? "bg-white" : "bg-[#e8e8ed]"} ${contractors.length === 1 ? "md:aspect-auto md:min-h-80" : ""}`}>
+                        <Image src={contractor.image} alt={contractor.name} fill sizes="(max-width: 768px) 100vw, 50vw" className={contractor.imageFit === "contain" ? "object-contain p-8" : "object-cover"} />
+                      </div>
+                    )}
+                    <div className="p-5 sm:p-8 md:self-center">
+                      {contractor.role && <p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">{contractor.role}</p>}
+                      <h3 className="mt-2 text-2xl font-bold sm:text-3xl">{contractor.name}</h3>
+                      {contractor.experience && <p className="mt-2 text-sm font-semibold text-[#1d1d1f]">{contractor.experience}</p>}
+                      {contractor.about && <p className="mt-4 whitespace-pre-line leading-7 text-[#6e6e73]">{contractor.about}</p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section id="residences" className="ad-landing-reveal scroll-mt-24 bg-[#f5f5f7] py-14 text-[#1d1d1f] sm:py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
-            <div className="grid gap-6 lg:grid-cols-2 lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">The residences</p><h2 className="mt-5 text-4xl font-bold sm:text-5xl">{residenceCopy.title}<br /><span className="text-[#54755e]">{residenceCopy.titleAccent}</span></h2></div><p className="max-w-xl leading-7 text-[#6e6e73]">Explore the available layouts and request the latest authorised price sheet, availability and payment plan.</p></div>
-            <div className="mt-12 grid gap-6 md:grid-cols-2">
-              {residences.map((residence, index) => <article key={residence.name} className="overflow-hidden rounded-2xl bg-white text-[#1d1d1f]"><div className="relative aspect-[4/3] border-b border-[#e3e3e6] bg-white">{residence.image ? <Image src={residence.image} alt={`${residence.name} floor plan at ${projectName}`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /> : <div className="grid h-full place-items-center p-6 text-center"><div><strong className="block text-5xl font-bold text-[#54755e]/25">{residence.name}</strong><span className="mt-3 block text-sm text-[#6e6e73]">Official plan available on request</span></div></div>}</div><div className="flex items-end justify-between p-6"><div><span className="text-xs font-bold uppercase tracking-widest text-[#54755e]">0{index + 1} / Residences</span><h3 className="mt-2 text-3xl font-bold">{residence.name}</h3><p className="mt-1 text-sm text-[#6e6e73]">{residence.area} · {residence.price}</p></div><button onClick={() => openLead(`${residence.name} floor plan`)} aria-label={`Request ${residence.name} details`} className="grid h-12 w-12 place-items-center rounded-full bg-[#101b18] text-white"><ArrowUpRight /></button></div></article>)}
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">The residences</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{residenceCopy.title}<br /><span className="text-[#54755e]">{residenceCopy.titleAccent}</span></h2></div><p className="max-w-xl leading-7 text-[#6e6e73]">Explore the available layouts and request the latest authorised price sheet, availability and payment plan.</p></div>
+            <div className="mt-8 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2">
+              {residences.map((residence, index) => <article key={residence.name} className="overflow-hidden rounded-2xl bg-white text-[#1d1d1f]"><div className="relative aspect-[4/3] border-b border-[#e3e3e6] bg-white">{residence.image ? <Image src={residence.image} alt={`${residence.name} floor plan at ${projectName}`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /> : <div className="grid h-full place-items-center p-6 text-center"><div><strong className="block text-5xl font-bold text-[#54755e]/25">{residence.name}</strong><span className="mt-3 block text-sm text-[#6e6e73]">Official plan available on request</span></div></div>}</div><div className="flex items-end justify-between gap-4 p-5 sm:p-6"><div><span className="text-xs font-bold uppercase tracking-widest text-[#54755e]">0{index + 1} / Residences</span><h3 className="mt-2 text-2xl font-bold sm:text-3xl">{residence.name}</h3><p className="mt-1 text-sm text-[#6e6e73]">{residence.area} · {residence.price}</p></div><button onClick={() => openLead(`${residence.name} floor plan`)} aria-label={`Request ${residence.name} details`} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#101b18] text-white"><ArrowUpRight /></button></div></article>)}
             </div>
             <p className="mt-5 text-xs leading-5 text-[#6e6e73]">Prices, areas and inventory are indicative and subject to current authorised sales information.</p>
           </div>
         </section>
 
-        <section id="amenities" className="ad-landing-reveal scroll-mt-24 py-20 lg:py-28">
+        <section id="amenities" className="ad-landing-reveal scroll-mt-24 py-14 sm:py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
-            <div className="grid gap-8 lg:grid-cols-2 lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{config.amenities.eyebrow}</p><h2 className="mt-5 text-4xl font-bold sm:text-5xl">{config.amenities.title}<br /><span className="text-[#54755e]">{config.amenities.titleAccent}</span></h2></div><p className="max-w-xl leading-7 text-[#6e6e73]">{config.amenities.text}</p></div>
-            {gallery.length > 2 && <div className="mt-12 grid gap-5 md:grid-cols-2"><div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[1]} alt={`${projectName} lifestyle amenity`} fill sizes="50vw" className="object-cover" /></div><div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[2]} alt={`${projectName} sports amenity`} fill sizes="50vw" className="object-cover" /></div></div>}
-            {amenities.length > 0 && <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-[#d2d2d7] sm:grid-cols-3 lg:grid-cols-6">{amenities.slice(0, amenitiesExpanded ? amenities.length : 6).map((amenity, index) => <div key={amenity} className="bg-[#f5f5f7] p-5"><span className="text-xs font-bold text-[#54755e]">{String(index + 1).padStart(2, '0')}</span><p className="mt-6 font-bold">{amenity}</p></div>)}</div>}
+            <div className="grid gap-8 lg:grid-cols-2 lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{config.amenities.eyebrow}</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{config.amenities.title}<br /><span className="text-[#54755e]">{config.amenities.titleAccent}</span></h2></div><p className="max-w-xl leading-7 text-[#6e6e73]">{config.amenities.text}</p></div>
+            {gallery.length > 2 && <div className="mt-8 grid gap-4 sm:mt-12 sm:gap-5 md:grid-cols-2"><div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[1]} alt={`${projectName} lifestyle amenity`} fill sizes="50vw" className="object-cover" /></div><div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[2]} alt={`${projectName} sports amenity`} fill sizes="50vw" className="object-cover" /></div></div>}
+            {amenities.length > 0 && <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-[#d2d2d7] sm:grid-cols-3 lg:grid-cols-6">{amenities.slice(0, amenitiesExpanded ? amenities.length : 6).map((amenity, index) => <div key={`${index}-${amenity}`} className="bg-[#f5f5f7] p-4 sm:p-5"><span className="text-xs font-bold text-[#54755e]">{String(index + 1).padStart(2, '0')}</span><p className="mt-4 text-sm font-bold sm:mt-6 sm:text-base">{amenity}</p></div>)}</div>}
             <div className="mt-8 flex flex-wrap gap-3">
               {amenities.length > 6 && <button type="button" onClick={() => setAmenitiesExpanded((expanded) => !expanded)} className="inline-flex items-center gap-2 rounded-full border border-[#1d1d1f]/25 px-6 py-3.5 font-bold text-[#1d1d1f]">{amenitiesExpanded ? "Show less" : "Read more"} <ChevronDown size={18} className={amenitiesExpanded ? "rotate-180" : ""} /></button>}
               <button onClick={() => openLead("Amenities list")} className="inline-flex items-center gap-2 rounded-full bg-[#101b18] px-6 py-3.5 font-bold text-white">Request complete amenities <ArrowUpRight size={18} /></button>
@@ -280,19 +337,19 @@ export default function AdLandingPage({ config, property }) {
           </div>
         </section>
 
-        <section id="location" className="ad-landing-reveal scroll-mt-24 bg-[#fbfbfd] py-20 lg:py-28">
+        <section id="location" className="ad-landing-reveal scroll-mt-24 bg-[#fbfbfd] py-14 sm:py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
             <div className="grid gap-8 lg:grid-cols-2">
-              <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Your neighbourhood</p><h2 className="mt-5 text-4xl font-bold sm:text-5xl">{neighbourhood.title}<br /><span className="text-[#54755e]">{neighbourhood.titleAccent}</span></h2></div>
+              <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Your neighbourhood</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{neighbourhood.title}<br /><span className="text-[#54755e]">{neighbourhood.titleAccent}</span></h2></div>
               <p className="leading-7 text-[#6e6e73]">{neighbourhood.text}</p>
             </div>
-            <div className="mt-12 grid gap-4 md:grid-cols-3">{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-8 block text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
-            <div className="mt-8 flex items-center gap-2 text-sm text-[#6e6e73]"><MapPin size={18} /> {address}</div>
+            <div className="mt-8 grid gap-3 sm:mt-12 sm:gap-4 md:grid-cols-3">{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-5 sm:p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-4 block text-2xl sm:mt-8 sm:text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
+            <div className="mt-8 flex items-start gap-2 text-sm text-[#6e6e73]"><MapPin size={18} className="mt-0.5 shrink-0" /> {address}</div>
             <div className="mt-8 overflow-hidden rounded-2xl border border-black/10 bg-white p-2">
               <iframe
                 title={`${projectName} location map`}
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=14&output=embed`}
-                className="h-80 w-full rounded-xl border-0 sm:h-96"
+                className="h-64 w-full rounded-xl border-0 sm:h-96"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
@@ -301,19 +358,36 @@ export default function AdLandingPage({ config, property }) {
           </div>
         </section>
 
-        <section className="ad-landing-reveal mx-auto grid max-w-7xl gap-10 px-5 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-8 lg:py-28">
-          <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">A closer look</p><h2 className="mt-5 text-4xl font-bold sm:text-5xl">Begin the<br /><span className="text-[#54755e]">conversation.</span></h2><p className="mt-5 max-w-md leading-7 text-[#6e6e73]">Ask for current pricing, official floor plans, payment schedules and available inventory at {projectName}.</p><button onClick={() => openLead("Final enquiry")} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#101b18] px-6 py-3.5 font-bold text-white">Request details <ArrowUpRight size={18} /></button></div>{gallery[3] && <div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[3]} alt={`${projectName} project gallery`} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" /></div>}
+        <section className="ad-landing-reveal mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:gap-10 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-8 lg:py-28">
+          <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">A closer look</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">Begin the<br /><span className="text-[#54755e]">conversation.</span></h2><p className="mt-5 max-w-md leading-7 text-[#6e6e73]">Ask for current pricing, official floor plans, payment schedules and available inventory at {projectName}.</p><button onClick={() => openLead("Final enquiry")} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#101b18] px-6 py-3.5 font-bold text-white">Request details <ArrowUpRight size={18} /></button></div>{gallery[3] && <div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[3]} alt={`${projectName} project gallery`} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" /></div>}
         </section>
 
-        <section className="ad-landing-reveal bg-[#f5f5f7] py-20"><div className="mx-auto max-w-4xl px-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Good to know</p><h2 className="mt-5 text-4xl font-bold">Questions, answered.</h2><div className="mt-10 divide-y divide-[#d2d2d7]">{config.faqs.map(([question, answer]) => <details key={question} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold">{question}<span className="text-2xl text-[#54755e] group-open:rotate-45">+</span></summary><p className="max-w-2xl pt-3 leading-7 text-[#6e6e73]">{answer}</p></details>)}</div></div></section>
+        <section className="ad-landing-reveal bg-[#f5f5f7] py-14 sm:py-20"><div className="mx-auto max-w-4xl px-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Good to know</p><h2 className="mt-4 text-3xl font-bold sm:mt-5 sm:text-4xl">Questions, answered.</h2><div className="mt-6 sm:mt-10 divide-y divide-[#d2d2d7]">{config.faqs.map(([question, answer]) => <details key={question} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold sm:text-lg">{question}<span className="text-2xl text-[#54755e] group-open:rotate-45">+</span></summary><p className="max-w-2xl pt-3 leading-7 text-[#6e6e73]">{answer}</p></details>)}</div></div></section>
       </main>
 
       <footer className="bg-[#f5f5f7] px-5 py-12 text-[#1d1d1f]"><div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3"><div><div className="inline-flex rounded-xl bg-white p-3"><Image src="/aibricks-logo.webp" alt="AI Bricks Realtors" width={150} height={114} className="h-20 w-auto object-contain" /></div><p className="mt-4 text-sm leading-6 text-[#6e6e73]">Independent real estate advisory for informed property decisions.</p></div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Project</p><p className="mt-3 font-bold">{projectName}</p><p className="text-sm text-[#6e6e73]">{configLabel} residences · {location}, Pune</p>{reraLine && <p className="mt-2 text-xs text-[#6e6e73]">{reraLine}</p>}</div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Contact</p><a href={MAIN_CONTACT_TEL} className="mt-3 block font-bold text-[#0066cc]">{MAIN_CONTACT_DISPLAY}</a><button onClick={() => openLead("Footer enquiry")} className="mt-2 text-sm text-[#6e6e73]">Request a callback ↗</button></div></div><div className="mx-auto mt-10 max-w-7xl border-t border-[#d2d2d7] pt-6 text-xs leading-5 text-[#6e6e73]">Project information, pricing, availability and imagery are indicative and must be verified from authorised documents. AI Bricks Realtors is a real estate advisory platform.</div></footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-white/20 bg-[#101b18] p-2 text-sm font-bold text-white shadow-2xl lg:hidden"><a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex items-center justify-center gap-2 rounded-lg px-3 py-3"><MessageCircle size={18} /> WhatsApp</a><button onClick={() => openLead("Mobile sticky enquiry")} className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-3 text-[#101b18]"><Phone size={18} /> Enquire now</button></div>
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/20 bg-[#101b18] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-bold text-white shadow-2xl lg:hidden"><a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex items-center justify-center gap-2 rounded-lg px-3 py-3"><MessageCircle size={18} /> WhatsApp</a><button onClick={() => openLead("Mobile sticky enquiry")} className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-3 text-[#101b18]"><Phone size={18} /> Enquire now</button></div>
 
       <LeadCaptureModal open={Boolean(leadSource)} onClose={() => setLeadSource(null)} onSuccess={() => setLeadCompleted(true)} title={`Enquire about ${projectName}`} subtitle="Share your details to receive current pricing, floor plans and availability." submitLabel="Request details" messagePrefix={`[${projectName} ad landing page] CTA: ${leadSource || "General enquiry"}`} {...leadProps} />
       <BookSiteVisitModal isOpen={siteVisitOpen} onClose={() => setSiteVisitOpen(false)} property={property || { propertyTitle: projectName, projectName, subLocality: location }} />
     </div>
+  );
+}
+
+// One <picture> so phones download only the phone image (when there is one).
+// Position comes from the --hero-pos-* variables set on the hero section.
+// `whole`: on phones the frame has the photo's own shape, so show all of it.
+function HeroPicture({ desktop, mobile, alt, whole = false }) {
+  const common = { alt, fill: true, priority: true, sizes: "100vw" };
+  // With images.unoptimized (next.config.mjs) there is no srcSet, only src.
+  const { props: desktopProps } = getImageProps({ ...common, src: desktop });
+  const desktopSrcSet = desktopProps.srcSet || desktopProps.src;
+  const { props: { style, ...imgProps } } = getImageProps({ ...common, src: mobile || desktop });
+  return (
+    <picture>
+      {mobile && mobile !== desktop && <source media="(min-width: 640px)" srcSet={desktopSrcSet} sizes="100vw" />}
+      <img {...imgProps} style={style} data-whole={whole ? "" : undefined} className={`ad-landing-hero-image ${whole ? "object-contain sm:object-cover" : "object-cover"}`} />
+    </picture>
   );
 }
