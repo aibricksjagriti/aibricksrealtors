@@ -242,26 +242,16 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Campaign landing page motion (src/Properties/AdLandingPage.jsx). */
-/* --hero-pos-m / --hero-pos-d are the focus points set in admin. The settle
-   zoom starts from the same point so it never pushes the subject out. */
+/* --hero-pos-m / --hero-pos-d are the focus points set in admin. The hero
+   photo is static: no zoom, so it always shows exactly this framing. */
 .ad-landing-page .ad-landing-hero-image {
   filter: brightness(1.08) saturate(1.06);
   object-position: var(--hero-pos-m, 50% 50%);
-  transform-origin: var(--hero-pos-m, 55% 50%);
-  animation: ad-landing-hero-settle 16s ease-out both;
-}
-
-/* "Show the whole photo" on phones: no settle zoom, it would crop the edges. */
-@media (max-width: 639px) {
-  .ad-landing-page .ad-landing-hero-image[data-whole] {
-    animation: none;
-  }
 }
 
 @media (min-width: 640px) {
   .ad-landing-page .ad-landing-hero-image {
     object-position: var(--hero-pos-d, 50% 50%);
-    transform-origin: var(--hero-pos-d, 55% 50%);
   }
 }
 
@@ -296,16 +286,7 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-@keyframes ad-landing-hero-settle {
-  from { transform: scale(1.045); }
-  to { transform: scale(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ad-landing-page .ad-landing-hero-image {
-    animation: none;
-  }
-
   .ad-landing-page .ad-landing-reveal,
   .ad-landing-page .ad-landing-reveal.is-visible {
     opacity: 1;
