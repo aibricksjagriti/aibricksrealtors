@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, Building2, MapPin, IndianRupee, Home, Bri
 import { propertiesAPI, developersAPI, localitiesAPI, citiesAPI } from "@/src/admin/utils/api";
 import SeoFieldsSection from "@/src/admin/components/SeoFieldsSection";
 import { getAdLandingConfig } from "@/lib/data/adLandingPages";
+import LandingPageSettings, { landingDefaults, landingFieldsFromProperty, landingSubmitData } from "@/src/admin/components/LandingPageSettings";
 import Link from "next/link";
 import "@/src/admin/styles/admin.css";
 
@@ -171,10 +172,8 @@ export default function EditPropertyPage() {
     metaKeywords: "",
     canonicalUrl: "",
 
-    // Campaign landing page headline (only used on ad landing pages)
-    landingHeroTitle: "",
-    landingHeroTitleAccent: "",
-    landingHeroText: "",
+    // Campaign landing page settings (only used on special landing pages)
+    ...landingDefaults(),
   });
   // Set when this property's slug has a campaign landing page.
   const [landingConfig, setLandingConfig] = useState(null);
@@ -239,64 +238,56 @@ export default function EditPropertyPage() {
       .catch(() => setCitiesLoading(false));
   }, []);
 
+  // Uploads one file and returns its URL; throws with a readable message.
+  const uploadToServer = async (file) => {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("path", "properties");
+
+    const uploadUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/api/upload`
+      : '/api/upload';
+    const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
+
+    const res = await fetch(uploadUrl, {
+      method: "POST",
+      body,
+      redirect: 'manual',
+      credentials: 'same-origin',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+
+    // Handle redirects manually
+    if (res.type === 'opaqueredirect' || res.status === 0) {
+      throw new Error("Upload request was redirected. Please check authentication.");
+    }
+
+    if (!res.ok) {
+      let errorMessage = `Upload failed with status: ${res.status}`;
+      try {
+        const errorData = await res.json();
+        errorMessage = errorData.error || errorData.message || errorMessage;
+      } catch (e) {
+        errorMessage = res.statusText || errorMessage;
+      }
+      throw new Error(errorMessage);
+    }
+
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || "Unknown error");
+    return data.url;
+  };
+
   const handleFileUpload = async (file, fieldName, isArray = false) => {
     if (!file) return;
 
     setUploading(prev => ({ ...prev, [fieldName]: true }));
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("path", "properties");
-
     try {
-      const uploadUrl = typeof window !== 'undefined'
-        ? `${window.location.origin}/api/upload`
-        : '/api/upload';
-
-      const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
-
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        body: formData,
-        redirect: 'manual',
-        credentials: 'same-origin',
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
-      });
-      
-      // Handle redirects manually
-      if (res.type === 'opaqueredirect' || res.status === 0) {
-        throw new Error("Upload request was redirected. Please check authentication.");
-      }
-      
-      if (!res.ok) {
-        // Try to get error message from response
-        let errorMessage = `Upload failed with status: ${res.status}`;
-        try {
-          const errorData = await res.json();
-          errorMessage = errorData.error || errorData.message || errorMessage;
-        } catch (e) {
-          // If response is not JSON, use status text
-          errorMessage = res.statusText || errorMessage;
-        }
-        throw new Error(errorMessage);
-      }
-      
-      const data = await res.json();
-      
-      if (data.success) {
-        if (isArray) {
-           setFormData(prev => ({
-             ...prev,
-             [fieldName]: [...prev[fieldName], data.url]
-           }));
-        } else {
-           setFormData(prev => ({
-             ...prev,
-             [fieldName]: data.url
-           }));
-        }
-      } else {
-        alert("Upload failed: " + (data.error || "Unknown error"));
-      }
+      const url = await uploadToServer(file);
+      setFormData(prev => ({
+        ...prev,
+        [fieldName]: isArray ? [...prev[fieldName], url] : url,
+      }));
     } catch (error) {
       console.error("Upload error:", error);
       // Only show alert, don't cause any navigation
@@ -488,9 +479,7 @@ export default function EditPropertyPage() {
           metaKeywords: getValue(property.metaKeywords),
           canonicalUrl: getValue(property.canonicalUrl),
 
-          landingHeroTitle: getValue(property.landingHeroTitle),
-          landingHeroTitleAccent: getValue(property.landingHeroTitleAccent),
-          landingHeroText: getValue(property.landingHeroText),
+          ...landingFieldsFromProperty(property),
         });
         setLandingConfig(getAdLandingConfig(property.slug));
       } else {
@@ -846,10 +835,13 @@ export default function EditPropertyPage() {
       });
 
       // Always send SEO fields so they can be cleared from the admin panel
-      // (and landing headline fields, so clearing one restores the default text)
-      ["metaTitle", "metaDescription", "metaKeywords", "canonicalUrl", "landingHeroTitle", "landingHeroTitleAccent", "landingHeroText"].forEach((key) => {
+      ["metaTitle", "metaDescription", "metaKeywords", "canonicalUrl"].forEach((key) => {
         submitData[key] = formData[key] ?? "";
       });
+      // Landing page fields are sent whole, so clearing one restores the
+      // default on the page. Other properties never touch them.
+      Object.keys(landingDefaults()).forEach((key) => delete submitData[key]);
+      if (landingConfig) Object.assign(submitData, landingSubmitData(formData));
 
       const response = await propertiesAPI.update(propertyId, submitData);
       
@@ -1597,24 +1589,7 @@ export default function EditPropertyPage() {
             </div>
 
             {landingConfig && (
-              <div className="pt-4 border-t border-gray-200">
-                <h3 className="font-semibold text-gray-700 mb-1">Campaign landing page headline</h3>
-                <p className="text-xs text-gray-400 mb-4">The big title at the top of the ad landing page. Leave both headline boxes empty to use the default headline shown in grey. This does not change the Property Title.</p>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline</label>
-                    <input name="landingHeroTitle" value={formData.landingHeroTitle} onChange={handleChange} className="admin-input w-full" placeholder={landingConfig.hero.title} />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Headline – second line <span className="font-normal text-gray-400">(optional, shown below the headline)</span></label>
-                    <input name="landingHeroTitleAccent" value={formData.landingHeroTitleAccent} onChange={handleChange} className="admin-input w-full" placeholder={formData.landingHeroTitle ? "" : landingConfig.hero.titleAccent} />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Text under the headline</label>
-                    <textarea name="landingHeroText" value={formData.landingHeroText} onChange={handleChange} rows={3} className="admin-input w-full" placeholder={landingConfig.hero.text} />
-                  </div>
-                </div>
-              </div>
+              <LandingPageSettings config={landingConfig} values={formData} setValues={setFormData} upload={uploadToServer} />
             )}
 
             <div className="pt-4 border-t border-gray-200">

@@ -10,8 +10,9 @@ import { getAdLandingConfig } from "@/lib/data/adLandingPages";
 export default function PropertyLoading() {
   const { id } = useParams();
 
-  if (getAdLandingConfig(id)) {
-    return <AdLandingSkeleton />;
+  const landing = getAdLandingConfig(id);
+  if (landing) {
+    return <AdLandingSkeleton heroImage={landing.heroImage} />;
   }
 
   return <PropertyDetailSkeleton />;
