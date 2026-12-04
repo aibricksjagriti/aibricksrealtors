@@ -387,7 +387,7 @@ function HeroPicture({ desktop, mobile, alt, whole = false }) {
   return (
     <picture>
       {mobile && mobile !== desktop && <source media="(min-width: 640px)" srcSet={desktopSrcSet} sizes="100vw" />}
-      <img {...imgProps} style={style} data-whole={whole ? "" : undefined} className={`ad-landing-hero-image ${whole ? "object-contain sm:object-cover" : "object-cover"}`} />
+      <img {...imgProps} style={style} className={`ad-landing-hero-image ${whole ? "object-contain sm:object-cover" : "object-cover"}`} />
     </picture>
   );
 }
