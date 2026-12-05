@@ -330,8 +330,8 @@ export default function AdLandingPage({ config, property }) {
                 {contractors.map((contractor, index) => (
                   <article key={`${index}-${contractor.name}`} className={`overflow-hidden rounded-2xl bg-[#f5f5f7] ${contractors.length === 1 ? "md:grid md:grid-cols-[0.9fr_1.1fr]" : ""}`}>
                     {contractor.image && (
-                      <div className={`relative aspect-[4/3] ${contractor.imageFit === "contain" ? "bg-white" : "bg-[#e8e8ed]"} ${contractors.length === 1 ? "md:aspect-auto md:min-h-80" : ""}`}>
-                        <Image src={contractor.image} alt={contractor.name} fill sizes="(max-width: 768px) 100vw, 50vw" className={contractor.imageFit === "contain" ? "object-contain p-8" : "object-cover"} />
+                      <div className={`relative aspect-[4/3] ${contractor.imageFit === "contain" ? "bg-white" : "bg-[#e8e8ed]"} ${contractors.length === 1 ? "md:aspect-square md:self-center" : ""}`}>
+                        <Image src={contractor.image} alt={contractor.name} fill sizes="(max-width: 768px) 100vw, 50vw" className={contractor.imageFit === "contain" ? "object-contain p-8" : "object-cover object-top"} />
                       </div>
                     )}
                     <div className="p-5 sm:p-8 md:self-center">
