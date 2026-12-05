@@ -2,7 +2,7 @@
 
 import Image, { getImageProps } from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, ChevronDown, MapPin, Maximize2, MessageCircle, Phone, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import {
   MAIN_CONTACT_DISPLAY,
@@ -66,6 +66,7 @@ export default function AdLandingPage({ config, property }) {
   const [leadCompleted, setLeadCompleted] = useState(false);
   const [amenitiesExpanded, setAmenitiesExpanded] = useState(false);
   const [siteVisitOpen, setSiteVisitOpen] = useState(false);
+  const [zoomPlan, setZoomPlan] = useState(null);
   const hasShownAutomaticLead = useRef(false);
   const pageRef = useRef(null);
   const projectName = clean(property?.projectName, config.projectName);
@@ -275,20 +276,21 @@ export default function AdLandingPage({ config, property }) {
             )}
             <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101b18] to-transparent sm:hidden ${wholeOnPhone ? "h-1/6" : "h-1/4"}`} />
             <div className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgba(0,0,0,0.16)_0%,rgba(0,0,0,0.03)_45%,rgba(0,0,0,0.64)_100%)] sm:block" />
-            <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_at_22%_78%,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.38)_28%,transparent_62%)] sm:block" />
+            <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(0,0,0,0.3)_0%,rgba(0,0,0,0.15)_35%,transparent_60%)] sm:block" />
+            <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_at_22%_72%,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.28)_30%,transparent_60%)] sm:block" />
           </div>
-          <div className={`relative mx-auto w-full max-w-7xl px-5 pb-8 text-white sm:mt-0 ${wholeOnPhone ? "pt-5" : "-mt-6"} sm:pb-20 sm:pt-24 sm:[text-shadow:0_3px_22px_rgba(0,0,0,0.9),0_1px_3px_rgba(0,0,0,0.95)] lg:px-8 lg:pb-24`}>
+          <div className={`relative mx-auto w-full max-w-7xl px-5 pb-8 text-white sm:mt-0 ${wholeOnPhone ? "pt-5" : "-mt-6"} sm:pb-20 sm:pt-24 lg:px-8 lg:pb-24`}>
             <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-white/80 sm:mb-5 sm:text-xs sm:tracking-[0.28em] sm:text-white/85">{config.developer} · {location}, Pune</p>
             <h1 className="max-w-4xl text-[2.25rem] font-bold leading-[1.08] tracking-tight sm:text-6xl sm:leading-[1.05] lg:text-7xl">
               {headline}{headlineAccent && <><br /><span className="text-white">{headlineAccent}</span></>}
             </h1>
-            <p className="mt-4 max-w-2xl text-[15px] leading-6 text-white/80 sm:mt-6 sm:text-lg sm:leading-7 sm:text-white/85">{clean(property?.landingHeroText, hero.text)}</p>
+            <p className="mt-4 max-w-2xl text-[15px] font-medium leading-6 text-white sm:mt-6 sm:text-lg sm:font-semibold sm:leading-7">{clean(property?.landingHeroText, hero.text)}</p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold sm:mt-7 sm:text-sm">
               {heroChips.map((chip) => <span key={chip} className="rounded-full border border-white/30 bg-white/10 px-3 py-1.5 sm:px-4 sm:py-2">{chip}</span>)}
             </div>
             {reraLine && <p className="mt-3 text-[11px] font-semibold leading-5 tracking-wide text-white/65 sm:mt-4 sm:text-xs sm:text-white/70">{reraLine}</p>}
             <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
-              <button onClick={() => openLead("Hero price and floor plan")} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#fbfbfd] px-6 py-3.5 font-bold text-[#101b18] shadow-xl shadow-black/15 [text-shadow:none] hover:bg-white">Get price &amp; floor plans <ArrowUpRight size={18} /></button>
+              <button onClick={() => openLead("Hero price and floor plan")} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#fbfbfd] px-6 py-3.5 font-bold text-[#101b18] shadow-xl shadow-black/15 hover:bg-white">Get price &amp; floor plans <ArrowUpRight size={18} /></button>
               <button type="button" onClick={() => setSiteVisitOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-6 py-3.5 font-bold text-white hover:bg-white/10">Book a site visit <ArrowUpRight size={18} /></button>
             </div>
           </div>
@@ -349,7 +351,7 @@ export default function AdLandingPage({ config, property }) {
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
             <div className="grid gap-6 lg:grid-cols-2 lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">The residences</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{residenceCopy.title}<br /><span className="text-[#54755e]">{residenceCopy.titleAccent}</span></h2></div><p className="max-w-xl leading-7 text-[#6e6e73]">Explore the available layouts and request the latest authorised price sheet, availability and payment plan.</p></div>
             <div className="mt-8 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2">
-              {residences.map((residence, index) => <article key={residence.name} className="overflow-hidden rounded-2xl bg-white text-[#1d1d1f]"><div className="relative aspect-[4/3] border-b border-[#e3e3e6] bg-white">{residence.image ? <Image src={residence.image} alt={`${residence.name} floor plan at ${projectName}`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /> : <div className="grid h-full place-items-center p-6 text-center"><div><strong className="block text-5xl font-bold text-[#54755e]/25">{residence.name}</strong><span className="mt-3 block text-sm text-[#6e6e73]">Official plan available on request</span></div></div>}</div><div className="flex items-end justify-between gap-4 p-5 sm:p-6"><div><span className="text-xs font-bold uppercase tracking-widest text-[#54755e]">0{index + 1} / Residences</span><h3 className="mt-2 text-2xl font-bold sm:text-3xl">{residence.name}</h3><p className="mt-1 text-sm text-[#6e6e73]">{residence.area} · {residence.price}</p></div><button onClick={() => openLead(`${residence.name} floor plan`)} aria-label={`Request ${residence.name} details`} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#101b18] text-white"><ArrowUpRight /></button></div></article>)}
+              {residences.map((residence, index) => <article key={residence.name} className="overflow-hidden rounded-2xl bg-white text-[#1d1d1f]"><div className="relative aspect-[4/3] border-b border-[#e3e3e6] bg-white">{residence.image ? <button type="button" onClick={() => setZoomPlan({ src: residence.image, alt: `${residence.name} floor plan at ${projectName}`, name: residence.name })} aria-label={`View ${residence.name} floor plan full size`} className="group absolute inset-0 cursor-zoom-in"><Image src={residence.image} alt={`${residence.name} floor plan at ${projectName}`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /><span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#101b18]/85 px-3 py-1.5 text-xs font-bold text-white shadow-lg transition group-hover:bg-[#101b18]"><Maximize2 size={14} /> View large</span></button> : <div className="grid h-full place-items-center p-6 text-center"><div><strong className="block text-5xl font-bold text-[#54755e]/25">{residence.name}</strong><span className="mt-3 block text-sm text-[#6e6e73]">Official plan available on request</span></div></div>}</div><div className="flex items-end justify-between gap-4 p-5 sm:p-6"><div><span className="text-xs font-bold uppercase tracking-widest text-[#54755e]">0{index + 1} / Residences</span><h3 className="mt-2 text-2xl font-bold sm:text-3xl">{residence.name}</h3><p className="mt-1 text-sm text-[#6e6e73]">{residence.area} · {residence.price}</p></div><button onClick={() => openLead(`${residence.name} floor plan`)} aria-label={`Request ${residence.name} details`} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#101b18] text-white"><ArrowUpRight /></button></div></article>)}
             </div>
             <p className="mt-5 text-xs leading-5 text-[#6e6e73]">Prices, areas and inventory are indicative and subject to current authorised sales information.</p>
           </div>
@@ -400,6 +402,7 @@ export default function AdLandingPage({ config, property }) {
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/20 bg-[#101b18] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-bold text-white shadow-2xl lg:hidden"><a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex items-center justify-center gap-2 rounded-lg px-3 py-3"><MessageCircle size={18} /> WhatsApp</a><button onClick={() => openLead("Mobile sticky enquiry")} className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-3 text-[#101b18]"><Phone size={18} /> Enquire now</button></div>
 
       <LeadCaptureModal open={Boolean(leadSource)} onClose={() => setLeadSource(null)} onSuccess={() => setLeadCompleted(true)} title={`Enquire about ${projectName}`} subtitle="Share your details to receive current pricing, floor plans and availability." submitLabel="Request details" messagePrefix={`[${projectName} ad landing page] CTA: ${leadSource || "General enquiry"}`} {...leadProps} />
+      {zoomPlan && <FloorPlanViewer plan={zoomPlan} onClose={() => setZoomPlan(null)} />}
       <BookSiteVisitModal isOpen={siteVisitOpen} onClose={() => setSiteVisitOpen(false)} property={property || { propertyTitle: projectName, projectName, subLocality: location }} />
     </div>
   );
@@ -419,5 +422,62 @@ function HeroPicture({ desktop, mobile, alt, whole = false }) {
       {mobile && mobile !== desktop && <source media="(min-width: 640px)" srcSet={desktopSrcSet} sizes="100vw" />}
       <img {...imgProps} style={style} className={`ad-landing-hero-image ${whole ? "object-contain sm:object-cover" : "object-cover"}`} />
     </picture>
+  );
+}
+
+// Full-screen floor plan: zoom with the buttons, a double-click / double-tap,
+// or the mouse wheel with Ctrl; scroll (or drag on touch) to move around.
+const ZOOM_STEPS = [1, 1.5, 2, 3, 4];
+function FloorPlanViewer({ plan, onClose }) {
+  const [step, setStep] = useState(0);
+  const zoom = ZOOM_STEPS[step];
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "+" || e.key === "=") setStep((s) => Math.min(s + 1, ZOOM_STEPS.length - 1));
+      if (e.key === "-") setStep((s) => Math.max(s - 1, 0));
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
+  }, [onClose]);
+
+  // Keep the point under the cursor/finger in place when zooming by double-click.
+  const zoomAt = (e) => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const next = step === ZOOM_STEPS.length - 1 ? 0 : Math.max(step + 1, 2);
+    const rect = box.getBoundingClientRect();
+    const fx = (box.scrollLeft + e.clientX - rect.left) / box.scrollWidth;
+    const fy = (box.scrollTop + e.clientY - rect.top) / box.scrollHeight;
+    setStep(next);
+    requestAnimationFrame(() => {
+      box.scrollLeft = fx * box.scrollWidth - (e.clientX - rect.left);
+      box.scrollTop = fy * box.scrollHeight - (e.clientY - rect.top);
+    });
+  };
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={plan.alt} className="fixed inset-0 z-[60] flex flex-col bg-[#0b0f0e]/95 text-white">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <p className="truncate text-sm font-bold sm:text-base">{plan.name} floor plan</p>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={step === 0} aria-label="Zoom out" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40"><ZoomOut size={18} /></button>
+          <span className="w-12 text-center text-xs font-bold tabular-nums">{Math.round(zoom * 100)}%</span>
+          <button type="button" onClick={() => setStep((s) => Math.min(s + 1, ZOOM_STEPS.length - 1))} disabled={step === ZOOM_STEPS.length - 1} aria-label="Zoom in" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40"><ZoomIn size={18} /></button>
+          <button type="button" onClick={onClose} aria-label="Close floor plan" className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-white text-[#101b18]"><X size={20} /></button>
+        </div>
+      </div>
+      <div ref={scrollRef} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="flex-1 overflow-auto overscroll-contain">
+        <div className="flex min-h-full items-center justify-center p-3 sm:p-6" style={{ width: `${zoom * 100}%`, minWidth: "100%" }} onClick={(e) => { if (e.target === e.currentTarget && zoom === 1) onClose(); }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={plan.src} alt={plan.alt} onDoubleClick={zoomAt} draggable={false} className={`rounded-lg bg-white p-2 sm:p-4 ${zoom === 1 ? "max-h-[calc(100svh-6rem)] w-auto max-w-full cursor-zoom-in object-contain" : "w-full max-w-none cursor-zoom-out"}`} />
+        </div>
+      </div>
+      <p className="px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 text-center text-xs text-white/70">Double-tap to zoom · scroll to move around · Esc to close</p>
+    </div>
   );
 }
