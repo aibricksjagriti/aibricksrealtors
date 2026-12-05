@@ -198,6 +198,14 @@ function renderLanding(
 
   return (
     <>
+      {/* Runs while the HTML parses, before the browser restores the old
+          scroll position on reload; AdLandingPage then scrolls to the top. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "if(!location.hash&&'scrollRestoration' in history){history.scrollRestoration='manual';}",
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

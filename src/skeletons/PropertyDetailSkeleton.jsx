@@ -9,16 +9,29 @@ const Pulse = ({ className = "" }) => (
 // overview, residences, sticky phone bar) so nothing jumps when it loads.
 // `heroImage` is the campaign's built-in hero ({ desktop, mobile }), shown at
 // once so the photo is already in place.
-export function AdLandingSkeleton({ heroImage = null }) {
+export function AdLandingSkeleton({ heroImage = null, logo = null }) {
   const bar = "animate-pulse rounded-full";
   // Same phone frame rule as the page: "whole" uses the photo's own shape.
   const whole = heroImage?.mobileFit === "whole";
   const phoneImage = whole ? null : heroImage?.mobile;
   return (
     <div className="min-h-screen bg-[#fbfbfd] pb-[calc(4.25rem+env(safe-area-inset-bottom))] [font-family:var(--font-sans)] lg:pb-0" aria-busy="true" aria-label="Loading">
+      {/* The skeleton is the first HTML a reload streams, so switch off the
+          browser's scroll restoration here too: otherwise the skeleton opens
+          at the old scroll position before the page's own script arrives. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "if(!location.hash&&'scrollRestoration' in history){history.scrollRestoration='manual';window.scrollTo(0,0);}",
+        }}
+      />
       <div className="fixed inset-x-0 top-0 z-50 border-b border-black/10 bg-[#fbfbfd]/95 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-18 sm:px-5 lg:px-8">
-          <div className={`${bar} h-3 w-32 bg-black/12 sm:w-40`} />
+          {logo ? (
+            <img src={logo.src} alt="" width={logo.width} height={logo.height} className="h-8 w-auto sm:h-9" />
+          ) : (
+            <div className={`${bar} h-3 w-32 bg-black/12 sm:w-40`} />
+          )}
           <div className="hidden items-center gap-7 lg:flex">
             {[88, 92, 84, 70].map((w) => <div key={w} className={`${bar} h-3 bg-black/10`} style={{ width: w }} />)}
           </div>
