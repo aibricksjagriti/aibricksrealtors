@@ -12,7 +12,7 @@ export default function PropertyLoading() {
 
   const landing = getAdLandingConfig(id);
   if (landing) {
-    return <AdLandingSkeleton heroImage={landing.heroImage} />;
+    return <AdLandingSkeleton heroImage={landing.heroImage} logo={landing.logo} />;
   }
 
   return <PropertyDetailSkeleton />;

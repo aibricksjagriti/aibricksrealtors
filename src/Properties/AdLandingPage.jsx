@@ -146,6 +146,34 @@ export default function AdLandingPage({ config, property }) {
     return () => window.clearTimeout(timer);
   }, [leadCompleted, leadSource]);
 
+  // Always open at the top. Browsers restore the last scroll position on a
+  // reload (and phones reload background tabs), which dropped visitors into
+  // the middle of the page. A #section link still goes to its section, and a
+  // visitor who has already started scrolling is left alone.
+  useEffect(() => {
+    if (window.location.hash) return undefined;
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    let touched = false;
+    const markTouched = () => { touched = true; };
+    const toTop = () => { if (!touched) window.scrollTo(0, 0); };
+    toTop();
+    const options = { passive: true, once: true };
+    window.addEventListener("wheel", markTouched, options);
+    window.addEventListener("touchstart", markTouched, options);
+    window.addEventListener("keydown", markTouched, { once: true });
+    window.addEventListener("load", toTop);
+    window.addEventListener("pageshow", toTop);
+    return () => {
+      window.history.scrollRestoration = previous;
+      window.removeEventListener("wheel", markTouched);
+      window.removeEventListener("touchstart", markTouched);
+      window.removeEventListener("keydown", markTouched);
+      window.removeEventListener("load", toTop);
+      window.removeEventListener("pageshow", toTop);
+    };
+  }, []);
+
   useEffect(() => {
     const page = pageRef.current;
     if (!page) return undefined;
@@ -208,7 +236,9 @@ export default function AdLandingPage({ config, property }) {
       <header className="fixed inset-x-0 top-0 z-50 !border-b !border-black/10 !bg-[#fbfbfd]/95 !text-[#1d1d1f] shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-18 sm:px-5 lg:px-8">
           <a href="#top" className="min-w-0 truncate text-xs font-bold uppercase tracking-[0.16em] sm:text-sm sm:tracking-[0.2em]" aria-label={`${projectName} home`}>
-            {config.navLabel}
+            {config.logo ? (
+              <Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} priority className="h-8 w-auto sm:h-9" />
+            ) : config.navLabel}
           </a>
           <nav className="hidden items-center gap-7 text-sm font-semibold lg:flex" aria-label="Landing page navigation">
             <a href="#project" className="hover:text-[#6e6e73]">The project</a>
@@ -365,7 +395,7 @@ export default function AdLandingPage({ config, property }) {
         <section className="ad-landing-reveal bg-[#f5f5f7] py-14 sm:py-20"><div className="mx-auto max-w-4xl px-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Good to know</p><h2 className="mt-4 text-3xl font-bold sm:mt-5 sm:text-4xl">Questions, answered.</h2><div className="mt-6 sm:mt-10 divide-y divide-[#d2d2d7]">{config.faqs.map(([question, answer]) => <details key={question} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-bold sm:text-lg">{question}<span className="text-2xl text-[#54755e] group-open:rotate-45">+</span></summary><p className="max-w-2xl pt-3 leading-7 text-[#6e6e73]">{answer}</p></details>)}</div></div></section>
       </main>
 
-      <footer className="bg-[#f5f5f7] px-5 py-12 text-[#1d1d1f]"><div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3"><div><div className="inline-flex rounded-xl bg-white p-3"><Image src="/aibricks-logo.webp" alt="AI Bricks Realtors" width={150} height={114} className="h-20 w-auto object-contain" /></div><p className="mt-4 text-sm leading-6 text-[#6e6e73]">Independent real estate advisory for informed property decisions.</p></div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Project</p><p className="mt-3 font-bold">{projectName}</p><p className="text-sm text-[#6e6e73]">{configLabel} residences · {location}, Pune</p>{reraLine && <p className="mt-2 text-xs text-[#6e6e73]">{reraLine}</p>}</div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Contact</p><a href={MAIN_CONTACT_TEL} className="mt-3 block font-bold text-[#0066cc]">{MAIN_CONTACT_DISPLAY}</a><button onClick={() => openLead("Footer enquiry")} className="mt-2 text-sm text-[#6e6e73]">Request a callback ↗</button></div></div><div className="mx-auto mt-10 max-w-7xl border-t border-[#d2d2d7] pt-6 text-xs leading-5 text-[#6e6e73]">Project information, pricing, availability and imagery are indicative and must be verified from authorised documents. AI Bricks Realtors is a real estate advisory platform.</div></footer>
+      <footer className="bg-[#f5f5f7] px-5 py-12 text-[#1d1d1f]"><div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3"><div>{config.logo ? <div className="inline-flex rounded-xl bg-white px-4 py-3"><Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} className="h-10 w-auto object-contain" /></div> : <><div className="inline-flex rounded-xl bg-white p-3"><Image src="/aibricks-logo.webp" alt="AI Bricks Realtors" width={150} height={114} className="h-20 w-auto object-contain" /></div><p className="mt-4 text-sm leading-6 text-[#6e6e73]">Independent real estate advisory for informed property decisions.</p></>}</div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Project</p><p className="mt-3 font-bold">{projectName}</p><p className="text-sm text-[#6e6e73]">{configLabel} residences · {location}, Pune</p>{reraLine && <p className="mt-2 text-xs text-[#6e6e73]">{reraLine}</p>}</div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Contact</p><a href={MAIN_CONTACT_TEL} className="mt-3 block font-bold text-[#0066cc]">{MAIN_CONTACT_DISPLAY}</a><button onClick={() => openLead("Footer enquiry")} className="mt-2 text-sm text-[#6e6e73]">Request a callback ↗</button></div></div><div className="mx-auto mt-10 max-w-7xl border-t border-[#d2d2d7] pt-6 text-xs leading-5 text-[#6e6e73]">Project information, pricing, availability and imagery are indicative and must be verified from authorised documents. AI Bricks Realtors is a real estate advisory platform.</div></footer>
 
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/20 bg-[#101b18] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-bold text-white shadow-2xl lg:hidden"><a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex items-center justify-center gap-2 rounded-lg px-3 py-3"><MessageCircle size={18} /> WhatsApp</a><button onClick={() => openLead("Mobile sticky enquiry")} className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-3 text-[#101b18]"><Phone size={18} /> Enquire now</button></div>
 
