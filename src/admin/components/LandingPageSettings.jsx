@@ -13,6 +13,7 @@ export const LANDING_TEXT_FIELDS = [
   "landingHeroText",
   "landingHeroImage",
   "landingHeroImageMobile",
+  "landingHeroVideo",
   "landingContractorsTitle",
   "landingHeroMobileFit",
 ];
@@ -181,6 +182,59 @@ function ImageField({ label, hint, value, onChange, upload }) {
   );
 }
 
+// Uploads go through /api/upload, which cannot take large request bodies.
+const MAX_VIDEO_UPLOAD_MB = 4;
+
+function VideoField({ value, onChange, upload }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div>
+      <label className="mb-1 block text-sm font-semibold text-gray-700">Hero video <span className="font-normal text-gray-400">(optional)</span></label>
+      <p className="mb-2 text-xs text-gray-400">
+        Plays silently on a loop in place of the hero image, on desktop and phones. Use a short MP4 under {MAX_VIDEO_UPLOAD_MB} MB, or paste a link to an MP4 file. The hero image is shown while the video loads.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        {value && <video src={value} muted playsInline className="h-20 w-auto rounded border bg-black" />}
+        <input
+          type="file"
+          accept="video/mp4,video/webm"
+          className="admin-input max-w-xs"
+          onClick={(e) => e.stopPropagation()}
+          onChange={async (e) => {
+            e.stopPropagation();
+            const file = e.target.files?.[0];
+            e.target.value = null;
+            if (!file) return;
+            if (file.size > MAX_VIDEO_UPLOAD_MB * 1024 * 1024) {
+              alert(`This video is ${(file.size / 1024 / 1024).toFixed(1)} MB. Please use a video under ${MAX_VIDEO_UPLOAD_MB} MB, or paste a link to it below.`);
+              return;
+            }
+            setBusy(true);
+            try {
+              onChange(await upload(file));
+            } catch (error) {
+              alert("Upload error: " + (error.message || "Failed to upload file"));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        {busy && <span className="animate-pulse text-sm text-blue-600">Uploading...</span>}
+        {value && !busy && (
+          <button type="button" onClick={() => onChange("")} className="text-sm text-red-600 hover:underline">Remove</button>
+        )}
+      </div>
+      <input
+        type="url"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="admin-input mt-3 w-full max-w-xl"
+        placeholder="Or paste a video link (https://…/video.mp4)"
+      />
+    </div>
+  );
+}
+
 export default function LandingPageSettings({ config, values, setValues, upload }) {
   const [device, setDevice] = useState("desktop");
   const set = (patch) => setValues((prev) => ({ ...prev, ...patch }));
@@ -246,7 +300,8 @@ export default function LandingPageSettings({ config, values, setValues, upload 
 
       {/* Hero image */}
       <section className="mt-8 space-y-4 border-t border-purple-200 pt-6">
-        <h4 className="font-semibold text-gray-800">Hero image</h4>
+        <h4 className="font-semibold text-gray-800">Hero image and video</h4>
+        <VideoField value={values.landingHeroVideo} onChange={(url) => set({ landingHeroVideo: url })} upload={upload} />
         <ImageField
           label="Hero image (desktop)"
           hint={hasBuiltInHero

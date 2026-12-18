@@ -81,7 +81,9 @@ export default function AdLandingPage({ config, property }) {
   const projectRera = findRera(property);
   const { hero, project, residences: residenceCopy, neighbourhood } = config;
   const heroImage = getLandingHero(property, config);
-  const wholeOnPhone = heroImage.mobileFit === "whole";
+  const heroVideo = heroImage.video;
+  // A video always fills its frame; on phones the frame takes the video's shape.
+  const wholeOnPhone = !heroVideo && heroImage.mobileFit === "whole";
   const { list: contractors, eyebrow: contractorsEyebrow, title: contractorsTitle } = getLandingContractors(property, config);
 
   // Admin fields win over the config copy, so edits in admin show on the page.
@@ -119,6 +121,8 @@ export default function AdLandingPage({ config, property }) {
   // One card per configuration in admin (falling back to the config units),
   // with carpet area from admin and the starting price on the smallest unit.
   const units = useMemo(() => {
+    // Named layouts (e.g. "3 BHK Grand") with their own prices stay as written.
+    if (residenceCopy.fixedUnits) return residenceCopy.units;
     const adminTypes = Array.isArray(property?.subTypes) ? property.subTypes.filter(filled) : [];
     if (!adminTypes.length && !adminPrice) return residenceCopy.units;
     const base = adminTypes.length
@@ -205,14 +209,16 @@ export default function AdLandingPage({ config, property }) {
       const prices = matching.map((plan) => Number(plan?.price)).filter(Boolean);
       const lowest = prices.length ? money(Math.min(...prices)) : null;
       return {
-        name: unit.key.replace("BHK", " BHK"),
+        name: unit.name || unit.key.replace("BHK", " BHK"),
+        note: unit.note,
+        soldOut: Boolean(unit.soldOut),
         image: matching[0]?.image,
         area: areas.length
           ? Math.min(...areas) === Math.max(...areas)
             ? sqft(areas[0])
             : `${Math.min(...areas).toLocaleString("en-IN")}–${Math.max(...areas).toLocaleString("en-IN")} sq. ft.`
           : unit.area,
-        price: lowest ? `From ${lowest}` : unit.price,
+        price: lowest && !unit.soldOut ? `From ${lowest}` : unit.price,
       };
     });
   }, [plans, units]);
@@ -265,21 +271,23 @@ export default function AdLandingPage({ config, property }) {
           style={{
             "--hero-pos-d": `${heroImage.desktop.x}% ${heroImage.desktop.y}%`,
             "--hero-pos-m": `${heroImage.mobile.x}% ${heroImage.mobile.y}%`,
-            "--hero-ratio": wholeOnPhone ? String(heroImage.mobileRatio || 16 / 9) : undefined,
+            "--hero-ratio": heroVideo ? String(heroImage.videoRatio) : wholeOnPhone ? String(heroImage.mobileRatio || 16 / 9) : undefined,
           }}
         >
-          <div className={`relative mx-auto w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-[calc(4.5rem+1px)] sm:aspect-auto sm:max-h-none ${wholeOnPhone ? "aspect-[var(--hero-ratio)]" : "aspect-square max-h-[56svh]"}`}>
-            {heroImage.desktopImage ? (
+          <div className={`relative mx-auto w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-[calc(4.5rem+1px)] sm:aspect-auto sm:max-h-none ${wholeOnPhone || heroVideo ? "aspect-[var(--hero-ratio)]" : "aspect-square max-h-[56svh]"}`}>
+            {heroVideo ? (
+              <HeroVideo src={heroVideo} poster={heroImage.desktopImage} label={`${projectName} project video`} />
+            ) : heroImage.desktopImage ? (
               <HeroPicture desktop={heroImage.desktopImage} mobile={heroImage.mobileImage} whole={wholeOnPhone} alt={`${projectName} residential project in ${location}`} />
             ) : (
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_20%,#29483d_0%,#101b18_55%,#070d0b_100%)]" />
             )}
-            <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101b18] to-transparent sm:hidden ${wholeOnPhone ? "h-1/6" : "h-1/4"}`} />
+            <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101b18] to-transparent sm:hidden ${wholeOnPhone || heroVideo ? "h-1/6" : "h-1/4"}`} />
             <div className="absolute inset-0 hidden bg-[linear-gradient(180deg,rgba(0,0,0,0.16)_0%,rgba(0,0,0,0.03)_45%,rgba(0,0,0,0.64)_100%)] sm:block" />
             <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(0,0,0,0.3)_0%,rgba(0,0,0,0.15)_35%,transparent_60%)] sm:block" />
             <div className="absolute inset-0 hidden bg-[radial-gradient(ellipse_at_22%_72%,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.28)_30%,transparent_60%)] sm:block" />
           </div>
-          <div className={`relative mx-auto w-full max-w-7xl px-5 pb-8 text-white sm:mt-0 ${wholeOnPhone ? "pt-5" : "-mt-6"} sm:pb-20 sm:pt-24 lg:px-8 lg:pb-24`}>
+          <div className={`relative mx-auto w-full max-w-7xl px-5 pb-8 text-white sm:mt-0 ${wholeOnPhone || heroVideo ? "pt-5" : "-mt-6"} sm:pb-20 sm:pt-24 lg:px-8 lg:pb-24`}>
             <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-white/80 sm:mb-5 sm:text-xs sm:tracking-[0.28em] sm:text-white/85">{config.developer} · {location}, Pune</p>
             <h1 className="max-w-4xl text-[2.25rem] font-bold leading-[1.08] tracking-tight sm:text-6xl sm:leading-[1.05] lg:text-7xl">
               {headline}{headlineAccent && <><br /><span className="text-white">{headlineAccent}</span></>}
@@ -350,9 +358,19 @@ export default function AdLandingPage({ config, property }) {
         <section id="residences" className="ad-landing-reveal scroll-mt-24 bg-[#f5f5f7] py-14 text-[#1d1d1f] sm:py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
             <div className="grid gap-6 lg:grid-cols-2 lg:items-end"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">The residences</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{residenceCopy.title}<br /><span className="text-[#54755e]">{residenceCopy.titleAccent}</span></h2></div><p className="max-w-xl leading-7 text-[#6e6e73]">Explore the available layouts and request the latest authorised price sheet, availability and payment plan.</p></div>
-            <div className="mt-8 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2">
-              {residences.map((residence, index) => <article key={residence.name} className="overflow-hidden rounded-2xl bg-white text-[#1d1d1f]"><div className="relative aspect-[4/3] border-b border-[#e3e3e6] bg-white">{residence.image ? <button type="button" onClick={() => setZoomPlan({ src: residence.image, alt: `${residence.name} floor plan at ${projectName}`, name: residence.name })} aria-label={`View ${residence.name} floor plan full size`} className="group absolute inset-0 cursor-zoom-in"><Image src={residence.image} alt={`${residence.name} floor plan at ${projectName}`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /><span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#101b18]/85 px-3 py-1.5 text-xs font-bold text-white shadow-lg transition group-hover:bg-[#101b18]"><Maximize2 size={14} /> View large</span></button> : <div className="grid h-full place-items-center p-6 text-center"><div><strong className="block text-5xl font-bold text-[#54755e]/25">{residence.name}</strong><span className="mt-3 block text-sm text-[#6e6e73]">Official plan available on request</span></div></div>}</div><div className="flex items-end justify-between gap-4 p-5 sm:p-6"><div><span className="text-xs font-bold uppercase tracking-widest text-[#54755e]">0{index + 1} / Residences</span><h3 className="mt-2 text-2xl font-bold sm:text-3xl">{residence.name}</h3><p className="mt-1 text-sm text-[#6e6e73]">{residence.area} · {residence.price}</p></div><button onClick={() => openLead(`${residence.name} floor plan`)} aria-label={`Request ${residence.name} details`} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#101b18] text-white"><ArrowUpRight /></button></div></article>)}
+            <div className={`mt-8 grid gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2 ${residences.length === 3 ? "lg:grid-cols-3" : ""}`}>
+              {residences.map((residence, index) => <article key={residence.name} className="overflow-hidden rounded-2xl bg-white text-[#1d1d1f]"><div className="relative aspect-[4/3] border-b border-[#e3e3e6] bg-white">{residence.image ? <button type="button" onClick={() => setZoomPlan({ src: residence.image, alt: `${residence.name} floor plan at ${projectName}`, name: residence.name })} aria-label={`View ${residence.name} floor plan full size`} className="group absolute inset-0 cursor-zoom-in"><Image src={residence.image} alt={`${residence.name} floor plan at ${projectName}`} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-contain p-5" /><span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#101b18]/85 px-3 py-1.5 text-xs font-bold text-white shadow-lg transition group-hover:bg-[#101b18]"><Maximize2 size={14} /> View large</span></button> : <div className="grid h-full place-items-center p-6 text-center"><div><strong className="block text-5xl font-bold text-[#54755e]/25">{residence.name}</strong><span className="mt-3 block text-sm text-[#6e6e73]">Official plan available on request</span></div></div>}</div><div className="flex items-end justify-between gap-4 p-5 sm:p-6"><div><span className="text-xs font-bold uppercase tracking-widest text-[#54755e]">0{index + 1} / Residences</span><h3 className="mt-2 text-2xl font-bold sm:text-3xl">{residence.name}</h3>{residence.note ? <><p className={`mt-2 text-base font-bold ${residence.soldOut ? "text-[#6e6e73]" : "text-[#1d1d1f]"}`}>{residence.soldOut ? <span className="rounded-full bg-[#1d1d1f]/8 px-2.5 py-1 text-xs uppercase tracking-widest">Sold out</span> : residence.price}</p><p className="mt-2 text-sm text-[#6e6e73]">{residence.area}</p><p className="text-sm text-[#6e6e73]">{residence.note}</p></> : <p className="mt-1 text-sm text-[#6e6e73]">{residence.area} · {residence.price}</p>}</div><button onClick={() => openLead(`${residence.name} floor plan`)} aria-label={`Request ${residence.name} details`} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#101b18] text-white"><ArrowUpRight /></button></div></article>)}
             </div>
+            {residenceCopy.areaTable && (
+              <div className="mt-8 overflow-hidden rounded-2xl bg-white sm:mt-10">
+                <h3 className="border-b border-[#e3e3e6] px-5 py-4 text-base font-bold sm:px-6">{residenceCopy.areaTable.title}</h3>
+                <dl className="divide-y divide-[#e3e3e6] text-sm sm:text-base">
+                  {residenceCopy.areaTable.rows.map(([type, area]) => (
+                    <div key={type} className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6"><dt className="text-[#6e6e73]">{type}</dt><dd className="font-bold tabular-nums">{area}</dd></div>
+                  ))}
+                </dl>
+              </div>
+            )}
             <p className="mt-5 text-xs leading-5 text-[#6e6e73]">Prices, areas and inventory are indicative and subject to current authorised sales information.</p>
           </div>
         </section>
@@ -375,7 +393,8 @@ export default function AdLandingPage({ config, property }) {
               <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Your neighbourhood</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{neighbourhood.title}<br /><span className="text-[#54755e]">{neighbourhood.titleAccent}</span></h2></div>
               <p className="leading-7 text-[#6e6e73]">{neighbourhood.text}</p>
             </div>
-            <div className="mt-8 grid gap-3 sm:mt-12 sm:gap-4 md:grid-cols-3">{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-5 sm:p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-4 block text-2xl sm:mt-8 sm:text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
+            <div className={`mt-8 grid gap-3 sm:mt-12 sm:gap-4 ${neighbourhood.points.length > 3 ? "grid-cols-2 lg:grid-cols-5" : "md:grid-cols-3"}`}>{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-5 sm:p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-4 block text-2xl sm:mt-8 sm:text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
+            {neighbourhood.pointsNote && <p className="mt-3 text-xs text-[#6e6e73]">{neighbourhood.pointsNote}</p>}
             <div className="mt-8 flex items-start gap-2 text-sm text-[#6e6e73]"><MapPin size={18} className="mt-0.5 shrink-0" /> {address}</div>
             <div className="mt-8 overflow-hidden rounded-2xl border border-black/10 bg-white p-2">
               <iframe
@@ -422,6 +441,36 @@ function HeroPicture({ desktop, mobile, alt, whole = false }) {
       {mobile && mobile !== desktop && <source media="(min-width: 640px)" srcSet={desktopSrcSet} sizes="100vw" />}
       <img {...imgProps} style={style} className={`ad-landing-hero-image ${whole ? "object-contain sm:object-cover" : "object-cover"}`} />
     </picture>
+  );
+}
+
+// Muted, looping background video. Visitors who ask for reduced motion get
+// the poster (or the first frame) without playback.
+function HeroVideo({ src, poster, label }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      video.pause();
+      return;
+    }
+    video.muted = true;
+    video.play?.().catch(() => {});
+  }, [src]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      poster={poster || undefined}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-label={label}
+      className="ad-landing-hero-image absolute inset-0 h-full w-full object-cover"
+    />
   );
 }
 
