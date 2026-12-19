@@ -240,6 +240,7 @@ export default function TreetopsLandingPage({ config, property }) {
     return adminPhotos.length ? [{ label: "Project", images: adminPhotos.map((src) => ({ src })) }] : [];
   }, [config.gallery, config.showSlots, adminPhotos]);
   const activeGallery = galleryTabs[Math.min(galleryTab, Math.max(galleryTabs.length - 1, 0))];
+  const signatureItems = (signature?.items || []).filter((item) => item.src || config.showSlots);
   const elevation = (overview.image?.src || config.showSlots ? overview.image : null)
     || galleryTabs.find((tab) => /elevation/i.test(tab.label))?.images.find((image) => image.src) || null;
 
@@ -374,7 +375,7 @@ export default function TreetopsLandingPage({ config, property }) {
           {elevation && (
             <div className="ad-landing-reveal mx-auto mt-14 max-w-7xl px-5 sm:px-6 lg:px-8">
               {elevation.src ? (
-                <button type="button" onClick={() => setGalleryView({ images: [elevation], index: 0 })} className="relative block aspect-[16/10] w-full overflow-hidden rounded-3xl sm:aspect-[21/9]">
+                <button type="button" onClick={() => setGalleryView({ images: [elevation], index: 0 })} style={elevation.ratio ? { aspectRatio: elevation.ratio } : undefined} className={`relative block w-full overflow-hidden rounded-2xl sm:rounded-3xl ${elevation.ratio ? "" : "aspect-[16/10] sm:aspect-[21/9]"}`}>
                   <Image src={elevation.src} alt={elevation.caption || `${projectName} elevation`} fill sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
                 </button>
               ) : (
@@ -383,15 +384,15 @@ export default function TreetopsLandingPage({ config, property }) {
             </div>
           )}
 
-          {signature?.items?.length > 0 && (
+          {signatureItems.length > 0 && (
             <div className="ad-landing-reveal mx-auto mt-16 max-w-7xl px-5 sm:px-6 lg:px-8">
               <div className="text-center">
                 {signature.eyebrow && <Eyebrow>{signature.eyebrow}</Eyebrow>}
                 <h3 className="mt-3 text-2xl font-medium text-[#123b27] sm:text-4xl">{signature.title}</h3>
               </div>
-              <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {signature.items.map((item, i) => {
-                  const realImages = signature.items.filter((x) => x.src);
+              <ul className={`mt-10 grid grid-cols-2 gap-3 sm:gap-4 ${signatureItems.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
+                {signatureItems.map((item) => {
+                  const realImages = signatureItems.filter((x) => x.src);
                   return (
                     <li key={item.caption} className="relative aspect-[4/5] overflow-hidden rounded-2xl sm:rounded-3xl">
                       {item.src ? (
@@ -544,7 +545,13 @@ export default function TreetopsLandingPage({ config, property }) {
             </div>
             <div className="ad-landing-reveal mt-12 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               <div className="overflow-hidden rounded-3xl bg-white p-2 shadow-[0_12px_36px_rgba(18,59,39,0.08)]">
+                {neighbourhood.image?.src ? (
+                  <div className="relative h-80 overflow-hidden rounded-2xl sm:h-full sm:min-h-[26rem]">
+                    <Image src={neighbourhood.image.src} alt={neighbourhood.image.caption} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
+                  </div>
+                ) : (
                 <iframe title={`${projectName} location map`} src={`https://maps.google.com/maps?q=${encodeURIComponent(neighbourhood.mapQuery)}&z=14&output=embed`} className="h-72 w-full rounded-2xl border-0 sm:h-full sm:min-h-[26rem]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+                )}
               </div>
               <div className="rounded-3xl bg-white p-6 shadow-[0_12px_36px_rgba(18,59,39,0.08)] sm:p-8">
                 <ul className="divide-y divide-[#1f5a3c]/10">
