@@ -358,7 +358,7 @@ export default function BookSiteVisitCard({ property = null }) {
 
         {showCalendar && (
           <div
-            className="fixed inset-0 z-[99999] flex items-start justify-center bg-black/30"
+            className="fixed inset-0 z-99999 flex items-start justify-center bg-black/30"
             onClick={() => setShowCalendar(false)}
           >
             <div

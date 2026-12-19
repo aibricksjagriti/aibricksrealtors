@@ -10,7 +10,15 @@ describe("getLandingHero", () => {
       mobileRatio: null,
       desktop: { x: 50, y: 50 },
       mobile: { x: 50, y: 50 },
+      video: null,
+      videoRatio: 16 / 9,
     });
+  });
+
+  it("prefers the admin hero video over the config video", () => {
+    const config = { heroImage: { video: "/landing/x/hero.mp4", videoRatio: 2 } };
+    expect(getLandingHero(null, config)).toMatchObject({ video: "/landing/x/hero.mp4", videoRatio: 2 });
+    expect(getLandingHero({ landingHeroVideo: " admin.mp4 " }, config).video).toBe("admin.mp4");
   });
 
   it("uses the landing image and reuses the desktop focus on phones", () => {
