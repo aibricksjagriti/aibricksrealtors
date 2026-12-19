@@ -12,6 +12,7 @@ import {
 import { getLandingContractors, getLandingHero } from "@/lib/utils/landingHero";
 import LeadCaptureModal from "@/src/LeadCapture/LeadCaptureModal";
 import BookSiteVisitModal from "@/src/Properties/BookSiteVisitModal";
+import TreetopsLandingPage from "@/src/Properties/TreetopsLandingPage";
 
 const money = (value) => {
   const amount = Number(value);
@@ -62,6 +63,11 @@ const findRera = (property) =>
 // `property` is the admin record for the same slug, or null if it has not been
 // created yet (the page then renders from config alone, without photos).
 export default function AdLandingPage({ config, property }) {
+  if (config.layout === "treetops") return <TreetopsLandingPage config={config} property={property} />;
+  return <CampaignLandingPage config={config} property={property} />;
+}
+
+function CampaignLandingPage({ config, property }) {
   const [leadSource, setLeadSource] = useState(null);
   const [leadCompleted, setLeadCompleted] = useState(false);
   const [amenitiesExpanded, setAmenitiesExpanded] = useState(false);
@@ -504,7 +510,7 @@ export default function AdLandingPage({ config, property }) {
 // One <picture> so phones download only the phone image (when there is one).
 // Position comes from the --hero-pos-* variables set on the hero section.
 // `whole`: on phones the frame has the photo's own shape, so show all of it.
-function HeroPicture({ desktop, mobile, alt, whole = false }) {
+export function HeroPicture({ desktop, mobile, alt, whole = false }) {
   const common = { alt, fill: true, priority: true, sizes: "100vw" };
   // With images.unoptimized (next.config.mjs) there is no srcSet, only src.
   const { props: desktopProps } = getImageProps({ ...common, src: desktop });
@@ -520,7 +526,7 @@ function HeroPicture({ desktop, mobile, alt, whole = false }) {
 
 // Muted, looping background video. Visitors who ask for reduced motion get
 // the poster (or the first frame) without playback.
-function HeroVideo({ src, poster, label }) {
+export function HeroVideo({ src, poster, label }) {
   const ref = useRef(null);
   useEffect(() => {
     const video = ref.current;
@@ -551,7 +557,7 @@ function HeroVideo({ src, poster, label }) {
 // Full-screen floor plan: zoom with the buttons, a double-click / double-tap,
 // or the mouse wheel with Ctrl; scroll (or drag on touch) to move around.
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4];
-function FloorPlanViewer({ plan, onClose }) {
+export function FloorPlanViewer({ plan, onClose }) {
   const [step, setStep] = useState(0);
   const zoom = ZOOM_STEPS[step];
   const scrollRef = useRef(null);
@@ -606,7 +612,7 @@ function FloorPlanViewer({ plan, onClose }) {
 }
 
 // Full-screen photo viewer for the gallery: arrows, swipe, Esc to close.
-function GalleryViewer({ images, start, projectName, onClose }) {
+export function GalleryViewer({ images, start, projectName, onClose }) {
   const [index, setIndex] = useState(start);
   const touchX = useRef(null);
   const count = images.length;
