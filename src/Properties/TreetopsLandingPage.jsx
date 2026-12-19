@@ -5,8 +5,8 @@ import { Jost } from "next/font/google";
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
-  Accessibility, ArrowUpRight, Award, Baby, Bike, Briefcase, Building2, ChevronDown, Coffee, Dumbbell, Film,
-  Flag, Gamepad2, GraduationCap, HandCoins, HeartPulse, House, IndianRupee, Leaf, Lock, Mail, MapPin, Menu,
+  Accessibility, ArrowUpRight, Award, Baby, Bike, Briefcase, Building2, ChevronDown, Clapperboard, Coffee, Dumbbell, Film,
+  Flag, Gamepad2, GraduationCap, HandCoins, HeartPulse, House, ImageIcon, IndianRupee, Leaf, Lock, Mail, MapPin, Menu,
   MessageCircle, Mountain, MountainSnow, Music, Palette, PartyPopper, PawPrint, Phone, Presentation, Puzzle,
   School, ShieldCheck, ShoppingBag, Smartphone, Store, Target, Trophy, Footprints, TrainFront, User, Users,
   Waves, X,
@@ -14,7 +14,6 @@ import {
 
 import { MAIN_CONTACT_DISPLAY, MAIN_CONTACT_TEL, MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
 import { getLandingHero } from "@/lib/utils/landingHero";
-import LeadCaptureModal from "@/src/LeadCapture/LeadCaptureModal";
 import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo } from "@/src/Properties/AdLandingPage";
 
 const jost = Jost({ subsets: ["latin"], weight: ["300", "400", "500", "600"], display: "swap", variable: "--font-jost" });
@@ -34,6 +33,22 @@ const Icon = ({ name, ...props }) => {
 };
 
 const clean = (value, fallback) => (typeof value === "string" && value.trim() ? value.trim() : fallback);
+
+// Marked frame where a photo or video still has to be supplied. Shown only
+// while config.showSlots is on (for the client's review of the layout).
+function Slot({ slot, video = false, dark = false, className = "" }) {
+  const SlotIcon = video ? Clapperboard : ImageIcon;
+  return (
+    <div className={`absolute inset-0 grid place-items-center border-2 border-dashed p-4 text-center ${dark ? "border-white/35 bg-white/[0.04] text-white" : "border-[#1f5a3c]/30 bg-[#eef6f0] text-[#123b27]"} ${className}`}>
+      <div>
+        <SlotIcon className={`mx-auto h-9 w-9 ${dark ? "text-[#e3c79f]" : "text-[#b38244]"}`} strokeWidth={1.5} aria-hidden="true" />
+        {slot.number && <p className={`mt-2 text-xs font-semibold uppercase tracking-[0.18em] ${dark ? "text-white/70" : "text-[#b38244]"}`}>{slot.number}</p>}
+        <p className="mt-1 text-base font-medium sm:text-lg">{slot.caption}</p>
+        {slot.size && <p className={`mt-1 text-sm ${dark ? "text-white/70" : "text-[#5f6361]"}`}>{slot.size}</p>}
+      </div>
+    </div>
+  );
+}
 
 function Eyebrow({ children, light = false }) {
   return <p className={`text-sm font-medium uppercase tracking-[0.18em] ${light ? "text-[#e3c79f]" : "text-[#b38244]"}`}>{children}</p>;
@@ -163,6 +178,31 @@ function InlineLeadForm({ source, leadProps, projectName, submitLabel = "Enquire
   );
 }
 
+// Enquiry popup in the page's colours: green header, white form, gold button.
+function LeadModal({ title, text, price, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-[#0b2117]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="lead-modal-title" className="max-h-[92svh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:max-w-md sm:rounded-3xl">
+        <div className="relative overflow-hidden bg-[#1f5a3c] px-6 pb-6 pt-7 text-white sm:px-8">
+          <MountainSnow className="absolute -bottom-6 -right-4 h-32 w-32 text-white/[0.07]" aria-hidden="true" />
+          <p className="pr-12 text-xs font-medium uppercase tracking-[0.18em] text-[#e3c79f]">Phase 3 · From {price} all-inclusive*</p>
+          <h3 id="lead-modal-title" className="mt-2 pr-10 text-2xl font-medium leading-tight sm:text-[1.7rem]">{title}</h3>
+          {text && <p className="mt-2 text-[15px] leading-6 text-white/80">{text}</p>}
+          <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20"><X size={20} /></button>
+        </div>
+        <div className="px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pb-8">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function TreetopsLandingPage({ config, property }) {
   const [lead, setLead] = useState(null); // { source, title, text }
   const [leadCompleted, setLeadCompleted] = useState(false);
@@ -194,13 +234,14 @@ export default function TreetopsLandingPage({ config, property }) {
   );
   const galleryTabs = useMemo(() => {
     const tabs = (config.gallery.tabs || [])
-      .map((tab) => ({ label: tab.label, images: (tab.images || []).filter((image) => image?.src) }))
+      .map((tab) => ({ label: tab.label, images: (tab.images || []).filter((image) => image?.src || (config.showSlots && image)) }))
       .filter((tab) => tab.images.length);
     if (tabs.length) return tabs;
     return adminPhotos.length ? [{ label: "Project", images: adminPhotos.map((src) => ({ src })) }] : [];
-  }, [config.gallery, adminPhotos]);
+  }, [config.gallery, config.showSlots, adminPhotos]);
   const activeGallery = galleryTabs[Math.min(galleryTab, Math.max(galleryTabs.length - 1, 0))];
-  const elevation = overview.image || galleryTabs.find((tab) => /elevation/i.test(tab.label))?.images[0] || null;
+  const elevation = (overview.image?.src || config.showSlots ? overview.image : null)
+    || galleryTabs.find((tab) => /elevation/i.test(tab.label))?.images.find((image) => image.src) || null;
 
   const navLinks = [
     ["#overview", "Overview"],
@@ -283,7 +324,7 @@ export default function TreetopsLandingPage({ config, property }) {
             "--hero-ratio": heroVideo ? String(heroImage.videoRatio) : undefined,
           }}
         >
-          <div className={`relative w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-19 ${heroVideo ? "aspect-[var(--hero-ratio)] sm:aspect-auto" : heroImage.desktopImage ? "aspect-[4/5] max-h-[62svh] sm:aspect-auto sm:max-h-none" : "h-40 sm:h-auto"}`}>
+          <div className={`relative w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-19 ${heroVideo ? "aspect-[var(--hero-ratio)] sm:aspect-auto" : heroImage.desktopImage ? "aspect-[4/5] max-h-[62svh] sm:aspect-auto sm:max-h-none" : config.showSlots ? "aspect-video sm:aspect-auto" : "h-40 sm:h-auto"}`}>
             {heroVideo ? (
               <HeroVideo src={heroVideo} poster={heroImage.desktopImage} label={`${projectName} project video`} />
             ) : heroImage.desktopImage ? (
@@ -291,6 +332,7 @@ export default function TreetopsLandingPage({ config, property }) {
             ) : (
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_15%,#2f7a52_0%,#1f5a3c_35%,#123b27_75%)]">
                 <MountainSnow className="absolute -bottom-6 right-4 h-48 w-48 text-white/[0.06] sm:h-[28rem] sm:w-[28rem]" aria-hidden="true" />
+                {config.showSlots && hero.slot && <div className="absolute inset-3 sm:inset-x-auto sm:bottom-8 sm:right-8 sm:top-8 sm:w-[38%]"><Slot slot={hero.slot} video dark className="rounded-2xl" /></div>}
               </div>
             )}
             <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#123b27] to-transparent sm:hidden" />
@@ -331,9 +373,13 @@ export default function TreetopsLandingPage({ config, property }) {
 
           {elevation && (
             <div className="ad-landing-reveal mx-auto mt-14 max-w-7xl px-5 sm:px-6 lg:px-8">
-              <button type="button" onClick={() => setGalleryView({ images: [elevation], index: 0 })} className="relative block aspect-[16/10] w-full overflow-hidden rounded-3xl sm:aspect-[21/9]">
-                <Image src={elevation.src} alt={elevation.caption || `${projectName} elevation`} fill sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
-              </button>
+              {elevation.src ? (
+                <button type="button" onClick={() => setGalleryView({ images: [elevation], index: 0 })} className="relative block aspect-[16/10] w-full overflow-hidden rounded-3xl sm:aspect-[21/9]">
+                  <Image src={elevation.src} alt={elevation.caption || `${projectName} elevation`} fill sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
+                </button>
+              ) : (
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-3xl sm:aspect-[21/9]"><Slot slot={elevation} className="rounded-3xl" /></div>
+              )}
             </div>
           )}
 
@@ -362,10 +408,12 @@ export default function TreetopsLandingPage({ config, property }) {
               <button type="button" onClick={() => (leadCompleted && configuration.planImage ? setZoomPlan({ src: configuration.planImage, alt: `${configuration.unit} unit plan`, name: configuration.unit }) : openLead("Configuration floor plan", "Download floor plan", "Share your details to download the 3 BHK unit plan."))} className="group relative min-h-72 overflow-hidden bg-[#eef6f0] sm:min-h-96">
                 {configuration.planImage ? (
                   <Image src={configuration.planImage} alt={`${configuration.unit} unit plan`} fill sizes="(max-width: 1024px) 100vw, 50vw" className={`object-contain p-6 ${leadCompleted ? "" : "scale-105 blur-[6px]"}`} />
+                ) : config.showSlots && configuration.planSlot ? (
+                  <Slot slot={configuration.planSlot} />
                 ) : (
                   <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent_0_38px,rgba(31,90,60,0.08)_38px_39px),repeating-linear-gradient(90deg,transparent_0_38px,rgba(31,90,60,0.08)_38px_39px)]" />
                 )}
-                <span className="absolute inset-0 grid place-items-center">
+                <span className={`absolute inset-0 grid justify-items-center ${!configuration.planImage && config.showSlots && configuration.planSlot ? "items-end pb-6" : "items-center"}`}>
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#123b27]/90 px-6 py-3 text-base font-medium text-white shadow-lg transition group-hover:bg-[#123b27]">
                     <Lock size={18} /> {leadCompleted && configuration.planImage ? "View unit plan" : "Unlock unit plan"}
                   </span>
@@ -455,8 +503,10 @@ export default function TreetopsLandingPage({ config, property }) {
               <div className="ad-landing-reveal mt-10">
                 {galleryTabs.length > 1 && <Tabs tabs={galleryTabs.map((tab) => tab.label)} active={galleryTabs.indexOf(activeGallery)} onChange={setGalleryTab} label="Gallery categories" />}
                 <div className={`mt-8 grid gap-3 sm:gap-4 ${activeGallery.images.length === 2 ? "sm:grid-cols-2" : activeGallery.images.length >= 3 ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
-                  {activeGallery.images.map((image, i) => (
-                    <button key={image.src} type="button" onClick={() => setGalleryView({ images: activeGallery.images, index: i })} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#eef6f0] text-left">
+                  {activeGallery.images.map((image, i) => !image.src ? (
+                    <div key={image.caption} className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Slot slot={image} className="rounded-2xl" /></div>
+                  ) : (
+                    <button key={image.src} type="button" onClick={() => { const photos = activeGallery.images.filter((item) => item.src); setGalleryView({ images: photos, index: photos.indexOf(image) }); }} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#eef6f0] text-left">
                       <Image src={image.src} alt={image.caption || `${projectName} photo`} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />
                       {image.caption && <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-5 pb-4 pt-12 text-base font-medium text-white">{image.caption}</span>}
                     </button>
@@ -547,8 +597,7 @@ export default function TreetopsLandingPage({ config, property }) {
       <footer className="bg-[#123b27] px-5 py-12 text-white/80">
         <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3">
           <div>
-            <div className="inline-flex rounded-xl bg-white p-3"><Image src="/aibricks-logo.webp" alt="AI Bricks Realtors" width={150} height={114} className="h-16 w-auto object-contain" /></div>
-            <p className="mt-4 text-sm leading-6">Independent real estate advisory for informed property decisions.</p>
+            <p className="text-sm leading-6">Independent real estate advisory for informed property decisions.</p>
           </div>
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.16em] text-[#e3c79f]">Project</p>
@@ -571,16 +620,22 @@ export default function TreetopsLandingPage({ config, property }) {
         <button type="button" onClick={() => openLead("Mobile sticky enquiry")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#b38244]"><Phone size={18} /> Enquire now</button>
       </div>
 
-      <LeadCaptureModal
-        open={Boolean(lead)}
-        onClose={() => setLead(null)}
-        onSuccess={() => setLeadCompleted(true)}
-        title={lead?.title || "Enquire now"}
-        subtitle={lead?.text || config.enquiryText}
-        submitLabel="Submit"
-        messagePrefix={`[${projectName} ad landing page] CTA: ${lead?.source || "General enquiry"}`}
-        {...leadProps}
-      />
+      {lead && (
+        <LeadModal
+          title={lead.title || "Enquire now"}
+          text={lead.text || config.enquiryText}
+          price={hero.price}
+          onClose={() => setLead(null)}
+        >
+          <InlineLeadForm
+            source={lead.source || "General enquiry"}
+            leadProps={leadProps}
+            projectName={projectName}
+            submitLabel="Submit"
+            onSuccess={() => { setLeadCompleted(true); setLead(null); }}
+          />
+        </LeadModal>
+      )}
       {zoomPlan && <FloorPlanViewer plan={zoomPlan} onClose={() => setZoomPlan(null)} />}
       {galleryView && <GalleryViewer images={galleryView.images} start={galleryView.index} projectName={projectName} onClose={() => setGalleryView(null)} />}
     </div>
