@@ -2,7 +2,7 @@
 
 import Image, { getImageProps } from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, MapPin, Maximize2, MessageCircle, Phone, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, MapPin, Maximize2, MessageCircle, Phone, X, ZoomIn, ZoomOut } from "lucide-react";
 
 import {
   MAIN_CONTACT_DISPLAY,
@@ -67,12 +67,25 @@ export default function AdLandingPage({ config, property }) {
   const [amenitiesExpanded, setAmenitiesExpanded] = useState(false);
   const [siteVisitOpen, setSiteVisitOpen] = useState(false);
   const [zoomPlan, setZoomPlan] = useState(null);
+  const [galleryTab, setGalleryTab] = useState(0);
+  const [galleryView, setGalleryView] = useState(null);
   const hasShownAutomaticLead = useRef(false);
   const pageRef = useRef(null);
   const projectName = clean(property?.projectName, config.projectName);
   const location = clean(property?.subLocality || property?.locality, config.location);
   const gallery = [property?.mainPropertyImage, ...(property?.imageGallery || [])]
     .filter((image) => typeof image === "string" && image.trim());
+  // Gallery section: the config's tabbed photos, or else the admin photos.
+  const galleryCopy = config.gallery || {};
+  const galleryTabs = useMemo(() => {
+    const tabs = (galleryCopy.tabs || [])
+      .map((tab) => ({ label: tab.label, images: (tab.images || []).filter((image) => image?.src) }))
+      .filter((tab) => tab.images.length);
+    if (tabs.length) return tabs;
+    if (!config.gallery || gallery.length < 2) return [];
+    return [{ label: "All", images: gallery.map((src) => ({ src })) }];
+  }, [galleryCopy, config.gallery, gallery]);
+  const activeGalleryTab = Math.min(galleryTab, Math.max(galleryTabs.length - 1, 0));
   const amenities =
     Array.isArray(property?.amenities) && property.amenities.length
       ? property.amenities
@@ -113,7 +126,8 @@ export default function AdLandingPage({ config, property }) {
     .map((text) => text.trim())
     .filter(Boolean);
   const paragraphs = adminParagraphs.length && !config.lockFacts ? adminParagraphs : project.paragraphs;
-  const address =
+  // neighbourhood.lockAddress: the config address is more exact than admin's.
+  const address = (neighbourhood.lockAddress && neighbourhood.address) ||
     [property?.streetName, property?.subLocality, property?.locality, property?.city]
       .filter(filled)
       .join(", ") || neighbourhood.address;
@@ -251,6 +265,7 @@ export default function AdLandingPage({ config, property }) {
             <a href="#project" className="hover:text-[#6e6e73]">The project</a>
             <a href="#residences" className="hover:text-[#6e6e73]">Residences</a>
             <a href="#amenities" className="hover:text-[#6e6e73]">Amenities</a>
+            {galleryTabs.length > 0 && <a href="#gallery" className="hover:text-[#6e6e73]">Gallery</a>}
             <a href="#location" className="hover:text-[#6e6e73]">Location</a>
           </nav>
           <button onClick={() => openLead("Header enquiry")} className="group inline-flex shrink-0 items-center gap-2 rounded-full !bg-[#101b18] py-1.5 pl-4 pr-1.5 text-sm sm:gap-3 sm:pl-5 font-bold !text-white shadow-[0_8px_24px_rgba(16,27,24,0.28)] ring-1 ring-[#101b18] transition hover:!bg-[#29483d] hover:shadow-[0_12px_30px_rgba(16,27,24,0.34)]">
@@ -387,13 +402,60 @@ export default function AdLandingPage({ config, property }) {
           </div>
         </section>
 
+        {config.advantage && (
+          <section id="advantage" className="ad-landing-reveal scroll-mt-24 bg-[#101b18] py-14 text-white sm:py-20 lg:py-28">
+            <div className="mx-auto max-w-7xl px-5 lg:px-8">
+              <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
+                <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#9fc4a8]">{config.advantage.eyebrow}</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{config.advantage.title}<br /><span className="text-[#9fc4a8]">{config.advantage.titleAccent}</span></h2></div>
+                <p className="max-w-xl leading-7 text-white/70">{config.advantage.text}</p>
+              </div>
+              <div className="mt-8 grid gap-px overflow-hidden rounded-2xl bg-white/10 sm:mt-12 sm:grid-cols-2 lg:grid-cols-4">
+                {config.advantage.items.map(([name, text], i) => (
+                  <article key={name} className="bg-[#101b18] p-5 sm:p-7">
+                    <span className="text-xs font-bold text-[#9fc4a8]">0{i + 1}</span>
+                    <h3 className="mt-4 text-xl font-bold sm:mt-10 sm:text-2xl">{name}</h3>
+                    {text && <p className="mt-2 text-sm leading-6 text-white/70">{text}</p>}
+                  </article>
+                ))}
+              </div>
+              <button onClick={() => openLead("Developer advantage")} className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 font-bold text-[#101b18] hover:bg-[#f5f5f7]">Ask how it works <ArrowUpRight size={18} /></button>
+            </div>
+          </section>
+        )}
+
+        {galleryTabs.length > 0 && (
+          <section id="gallery" className="ad-landing-reveal scroll-mt-24 py-14 sm:py-20 lg:py-28">
+            <div className="mx-auto max-w-7xl px-5 lg:px-8">
+              <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
+                <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{galleryCopy.eyebrow || "Gallery"}</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{galleryCopy.title || "Take a closer look."}{galleryCopy.titleAccent && <><br /><span className="text-[#54755e]">{galleryCopy.titleAccent}</span></>}</h2></div>
+                {galleryTabs.length > 1 && (
+                  <div role="tablist" aria-label="Gallery categories" className="flex gap-2 overflow-x-auto pb-1 lg:justify-end">
+                    {galleryTabs.map((tab, i) => (
+                      <button key={tab.label} type="button" role="tab" aria-selected={i === activeGalleryTab} onClick={() => setGalleryTab(i)} className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-bold transition ${i === activeGalleryTab ? "bg-[#101b18] text-white" : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]"}`}>{tab.label}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-4 lg:grid-cols-3">
+                {galleryTabs[activeGalleryTab].images.map((image, i) => (
+                  <button key={image.src} type="button" onClick={() => setGalleryView({ tab: activeGalleryTab, index: i })} className={`group relative overflow-hidden rounded-2xl bg-[#e8e8ed] text-left ${i === 0 ? "col-span-2 aspect-[16/9] lg:row-span-2 lg:aspect-auto" : "aspect-[4/3]"}`}>
+                    <Image src={image.src} alt={image.caption || `${projectName} photo`} fill sizes={i === 0 ? "(max-width: 1024px) 100vw, 66vw" : "(max-width: 1024px) 50vw, 33vw"} className="object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
+                    {image.caption && <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-10 text-sm font-semibold text-white">{image.caption}</span>}
+                  </button>
+                ))}
+              </div>
+              {galleryCopy.note && <p className="mt-4 text-xs text-[#6e6e73]">{galleryCopy.note}</p>}
+            </div>
+          </section>
+        )}
+
         <section id="location" className="ad-landing-reveal scroll-mt-24 bg-[#fbfbfd] py-14 sm:py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
             <div className="grid gap-8 lg:grid-cols-2">
               <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">Your neighbourhood</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">{neighbourhood.title}<br /><span className="text-[#54755e]">{neighbourhood.titleAccent}</span></h2></div>
               <p className="leading-7 text-[#6e6e73]">{neighbourhood.text}</p>
             </div>
-            <div className={`mt-8 grid gap-3 sm:mt-12 sm:gap-4 ${neighbourhood.points.length > 3 ? "grid-cols-2 lg:grid-cols-5" : "md:grid-cols-3"}`}>{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-5 sm:p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-4 block text-2xl sm:mt-8 sm:text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
+            <div className={`mt-8 grid gap-3 sm:mt-12 sm:gap-4 ${neighbourhood.points.length === 6 ? "grid-cols-2 lg:grid-cols-3" : neighbourhood.points.length > 3 ? "grid-cols-2 lg:grid-cols-5" : "md:grid-cols-3"}`}>{neighbourhood.points.map(([value, place], i) => <article key={place} className="rounded-2xl bg-[#f5f5f7] p-5 sm:p-6"><span className="text-xs font-bold text-[#54755e]">0{i + 1}</span><strong className="mt-4 block text-2xl sm:mt-8 sm:text-3xl">{value}</strong><p className="mt-2 text-sm text-[#6e6e73]">{place}</p></article>)}</div>
             {neighbourhood.pointsNote && <p className="mt-3 text-xs text-[#6e6e73]">{neighbourhood.pointsNote}</p>}
             <div className="mt-8 flex items-start gap-2 text-sm text-[#6e6e73]"><MapPin size={18} className="mt-0.5 shrink-0" /> {address}</div>
             <div className="mt-8 overflow-hidden rounded-2xl border border-black/10 bg-white p-2">
@@ -409,6 +471,17 @@ export default function AdLandingPage({ config, property }) {
           </div>
         </section>
 
+        {config.developerStory && (
+          <section className="ad-landing-reveal border-t border-black/10 py-14 sm:py-20">
+            <div className="mx-auto grid max-w-7xl gap-8 px-5 lg:grid-cols-[1fr_1.2fr] lg:items-center lg:px-8">
+              <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">{config.developerStory.eyebrow}</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-4xl">{config.developerStory.title}</h2><p className="mt-4 max-w-md leading-7 text-[#6e6e73]">{config.developerStory.text}</p></div>
+              <dl className="grid grid-cols-3 divide-x divide-[#d2d2d7] border-y border-[#d2d2d7]">
+                {config.developerStory.facts.map(([value, label]) => <div key={label} className="px-3 py-6 text-center sm:px-6"><dt className="sr-only">{label}</dt><dd><strong className="block text-2xl font-bold sm:text-4xl">{value}</strong><span className="mt-1 block text-xs leading-5 text-[#6e6e73] sm:text-sm">{label}</span></dd></div>)}
+              </dl>
+            </div>
+          </section>
+        )}
+
         <section className="ad-landing-reveal mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:gap-10 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-8 lg:py-28">
           <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#54755e]">A closer look</p><h2 className="mt-4 text-3xl font-bold leading-tight sm:mt-5 sm:text-5xl">Begin the<br /><span className="text-[#54755e]">conversation.</span></h2><p className="mt-5 max-w-md leading-7 text-[#6e6e73]">Ask for current pricing, official floor plans, payment schedules and available inventory at {projectName}.</p><button onClick={() => openLead("Final enquiry")} className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#101b18] px-6 py-3.5 font-bold text-white">Request details <ArrowUpRight size={18} /></button></div>{gallery[3] && <div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Image src={gallery[3]} alt={`${projectName} project gallery`} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" /></div>}
         </section>
@@ -422,6 +495,7 @@ export default function AdLandingPage({ config, property }) {
 
       <LeadCaptureModal open={Boolean(leadSource)} onClose={() => setLeadSource(null)} onSuccess={() => setLeadCompleted(true)} title={`Enquire about ${projectName}`} subtitle="Share your details to receive current pricing, floor plans and availability." submitLabel="Request details" messagePrefix={`[${projectName} ad landing page] CTA: ${leadSource || "General enquiry"}`} {...leadProps} />
       {zoomPlan && <FloorPlanViewer plan={zoomPlan} onClose={() => setZoomPlan(null)} />}
+      {galleryView && galleryTabs[galleryView.tab] && <GalleryViewer images={galleryTabs[galleryView.tab].images} start={galleryView.index} projectName={projectName} onClose={() => setGalleryView(null)} />}
       <BookSiteVisitModal isOpen={siteVisitOpen} onClose={() => setSiteVisitOpen(false)} property={property || { propertyTitle: projectName, projectName, subLocality: location }} />
     </div>
   );
@@ -527,6 +601,57 @@ function FloorPlanViewer({ plan, onClose }) {
         </div>
       </div>
       <p className="px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 text-center text-xs text-white/70">Double-tap to zoom · scroll to move around · Esc to close</p>
+    </div>
+  );
+}
+
+// Full-screen photo viewer for the gallery: arrows, swipe, Esc to close.
+function GalleryViewer({ images, start, projectName, onClose }) {
+  const [index, setIndex] = useState(start);
+  const touchX = useRef(null);
+  const count = images.length;
+  const go = (delta) => setIndex((i) => (i + delta + count) % count);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") setIndex((i) => (i + 1) % count);
+      if (e.key === "ArrowLeft") setIndex((i) => (i - 1 + count) % count);
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = overflow; window.removeEventListener("keydown", onKey); };
+  }, [onClose, count]);
+
+  const image = images[index];
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${projectName} gallery`} className="fixed inset-0 z-[60] flex flex-col bg-[#0b0f0e]/95 text-white">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <p className="truncate text-sm font-bold sm:text-base">{image.caption || projectName}</p>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-bold tabular-nums text-white/70">{index + 1} / {count}</span>
+          <button type="button" onClick={onClose} aria-label="Close gallery" className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#101b18]"><X size={20} /></button>
+        </div>
+      </div>
+      <div
+        className="relative flex-1"
+        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          if (touchX.current === null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+          touchX.current = null;
+        }}
+      >
+        <Image key={image.src} src={image.src} alt={image.caption || `${projectName} photo`} fill sizes="100vw" className="object-contain p-3 sm:p-8" />
+        {count > 1 && <>
+          <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 hover:bg-white/25 sm:left-6"><ChevronLeft size={22} /></button>
+          <button type="button" onClick={() => go(1)} aria-label="Next photo" className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 hover:bg-white/25 sm:right-6"><ChevronRight size={22} /></button>
+        </>}
+      </div>
+      <div className="pb-[env(safe-area-inset-bottom)]" />
     </div>
   );
 }
