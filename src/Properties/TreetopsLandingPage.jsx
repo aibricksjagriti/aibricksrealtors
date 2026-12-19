@@ -216,7 +216,7 @@ export default function TreetopsLandingPage({ config, property }) {
   const pageRef = useRef(null);
 
   const projectName = clean(property?.projectName, config.projectName);
-  const { hero, overview, highlights, configuration, amenities, advantage, neighbourhood, developerStory, contact } = config;
+  const { hero, overview, signatureAmenities: signature, configuration, amenities, advantage, neighbourhood, developerStory, contact } = config;
   const heroImage = getLandingHero(property, config);
   const heroVideo = heroImage.video;
   const leadProps = {
@@ -383,17 +383,33 @@ export default function TreetopsLandingPage({ config, property }) {
             </div>
           )}
 
-          <div className="ad-landing-reveal mx-auto mt-14 max-w-7xl px-5 sm:px-6 lg:px-8">
-            <h3 className="text-center text-2xl font-medium text-[#123b27] sm:text-3xl">{highlights.title}</h3>
-            <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-              {highlights.items.map(([label, icon], i) => (
-                <li key={label} className={`flex flex-col items-center gap-3 rounded-2xl bg-white px-4 py-6 text-center shadow-[0_8px_24px_rgba(18,59,39,0.07)] ring-1 ring-[#1f5a3c]/8 ${i === highlights.items.length - 1 && highlights.items.length % 2 ? "col-span-2 sm:col-span-1" : ""}`}>
-                  <span className="grid h-14 w-14 place-items-center rounded-full bg-[#dcefe3] text-[#1f5a3c]"><Icon name={icon} size={26} strokeWidth={1.6} /></span>
-                  <span className="text-base font-medium leading-snug text-[#123b27]">{label}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {signature?.items?.length > 0 && (
+            <div className="ad-landing-reveal mx-auto mt-16 max-w-7xl px-5 sm:px-6 lg:px-8">
+              <div className="text-center">
+                {signature.eyebrow && <Eyebrow>{signature.eyebrow}</Eyebrow>}
+                <h3 className="mt-3 text-2xl font-medium text-[#123b27] sm:text-4xl">{signature.title}</h3>
+              </div>
+              <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                {signature.items.map((item, i) => {
+                  const realImages = signature.items.filter((x) => x.src);
+                  return (
+                    <li key={item.caption} className="relative aspect-[4/5] overflow-hidden rounded-2xl sm:rounded-3xl">
+                      {item.src ? (
+                        <button type="button" onClick={() => setGalleryView({ images: realImages, index: realImages.indexOf(item) })} className="group absolute inset-0 block text-left">
+                          <Image src={item.src} alt={item.caption} fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0d2a1c]/85 via-[#0d2a1c]/30 to-transparent px-4 pb-4 pt-16 sm:px-5 sm:pb-5">
+                            <span className="block text-base font-medium leading-snug text-white sm:text-lg">{item.caption}</span>
+                          </span>
+                        </button>
+                      ) : (
+                        <Slot slot={item} className="rounded-2xl sm:rounded-3xl" />
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </section>
 
         {/* Configuration */}
