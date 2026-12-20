@@ -297,8 +297,14 @@ export default function TreetopsLandingPage({ config, property }) {
       <header className="fixed inset-x-0 top-0 z-50 !border-b !border-[#1f5a3c]/10 !bg-white/95 !text-[#2f3331] shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-19 sm:px-6 lg:px-8">
           <a href="#top" className="min-w-0 leading-tight text-[#123b27]" aria-label={`${projectName} home`}>
-            <span className="block truncate text-lg font-medium sm:text-xl">{config.navLabel}</span>
-            <span className="block text-[11px] font-medium uppercase tracking-[0.2em] text-[#b38244]">{config.navTagline}</span>
+            {config.logo ? (
+              <Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} priority className="h-10 w-auto sm:h-12" />
+            ) : (
+              <>
+                <span className="block truncate text-lg font-medium sm:text-xl">{config.navLabel}</span>
+                <span className="block text-[11px] font-medium uppercase tracking-[0.2em] text-[#b38244]">{config.navTagline}</span>
+              </>
+            )}
           </a>
           <nav className="hidden items-center gap-6 text-[15px] text-[#2f3331] xl:flex" aria-label="Page sections">
             {navLinks.map(([href, label]) => <a key={href} href={href} className="transition hover:text-[#b38244]">{label}</a>)}
@@ -620,6 +626,7 @@ export default function TreetopsLandingPage({ config, property }) {
       <footer className="bg-[#123b27] px-5 py-12 text-white/80">
         <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3">
           <div>
+            {config.logo?.srcLight && <Image src={config.logo.srcLight} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} className="mb-5 h-12 w-auto" />}
             <p className="text-sm leading-6">Independent real estate advisory for informed property decisions.</p>
           </div>
           <div>
