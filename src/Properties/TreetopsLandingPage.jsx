@@ -343,15 +343,15 @@ export default function TreetopsLandingPage({ config, property }) {
               </div>
             )}
             <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#123b27] to-transparent sm:hidden" />
-            <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(10,30,20,0.72)_0%,rgba(10,30,20,0.35)_45%,transparent_75%)] sm:block" />
-            <div className="absolute inset-x-0 bottom-0 hidden h-1/2 bg-gradient-to-t from-[rgba(10,30,20,0.55)] to-transparent sm:block" />
+            <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(10,30,20,0.8)_0%,rgba(10,30,20,0.48)_45%,transparent_78%)] sm:block" />
+            <div className="absolute inset-x-0 bottom-0 hidden h-1/2 bg-gradient-to-t from-[rgba(10,30,20,0.65)] to-transparent sm:block" />
           </div>
-          <div className="relative mx-auto w-full max-w-7xl px-5 pb-10 pt-6 text-white sm:px-6 sm:pb-20 lg:px-8 lg:pb-24">
+          <div className="relative mx-auto w-full max-w-7xl px-5 pb-10 pt-6 text-white sm:px-6 sm:pb-20 lg:px-8 lg:pb-24 [text-shadow:0_1px_14px_rgba(0,0,0,0.35)]">
             <p className="inline-flex items-center gap-2 rounded-full bg-[#b38244] px-4 py-1.5 text-sm font-medium">{hero.badge}</p>
             <h1 className="mt-5 max-w-3xl text-[2.6rem] font-medium leading-[1.05] sm:text-6xl lg:text-7xl">{hero.title}</h1>
-            <p className="mt-4 max-w-xl text-lg font-light leading-7 text-white/90 sm:text-xl">{hero.text}</p>
-            <p className="mt-6 text-white/80">Starting at</p>
-            <p className="text-4xl font-medium sm:text-5xl">{hero.price}<span className="ml-2 align-top text-base font-light text-white/80">{hero.priceNote}</span></p>
+            <p className="mt-4 max-w-xl text-lg font-normal leading-7 text-white/95 sm:text-xl">{hero.text}</p>
+            <p className="mt-6 text-white/90">Starting at</p>
+            <p className="text-4xl font-medium sm:text-5xl">{hero.price}<span className="ml-2 align-top text-base font-normal text-white/90">{hero.priceNote}</span></p>
             <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
               <GoldButton onClick={() => openLead("Hero EOI", "Register your EOI", config.enquiryText)}>Register EOI</GoldButton>
               <button type="button" onClick={() => openLead("Hero cost sheet", "Get detailed cost sheet", "Share your details to receive the detailed cost sheet.")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/50 px-7 text-base font-medium text-white transition hover:bg-white/10">Get cost sheet <ArrowUpRight size={18} /></button>
