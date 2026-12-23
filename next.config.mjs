@@ -1,3 +1,5 @@
+import { AD_LANDING_REDIRECTS } from "./lib/data/adLandingPages.js";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Serve search-engine crawlers a fully blocking render (no streamed
@@ -8,6 +10,9 @@ const nextConfig = {
   // Belt and braces for private areas: robots.txt already disallows them, but
   // a linked URL can still be indexed without a crawl. X-Robots-Tag keeps them
   // out of search even then.
+  async redirects() {
+    return AD_LANDING_REDIRECTS;
+  },
   async headers() {
     return ["/admin", "/admin/:path*", "/dashboard", "/dashboard/:path*"].map((source) => ({
       source,

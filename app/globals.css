@@ -255,14 +255,16 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-.ad-landing-page .ad-landing-reveal {
+/* Hidden only after the page script has run (.reveal-ready) and only for
+   sections still below the screen, so content never waits on JavaScript. */
+.ad-landing-page.reveal-ready .ad-landing-reveal {
   opacity: 0;
-  transform: translateY(34px);
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(20px);
+  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ad-landing-page .ad-landing-reveal.is-visible {
+.ad-landing-page.reveal-ready .ad-landing-reveal.is-visible {
   opacity: 1;
   transform: none;
 }
@@ -287,8 +289,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ad-landing-page .ad-landing-reveal,
-  .ad-landing-page .ad-landing-reveal.is-visible {
+  .ad-landing-page.reveal-ready .ad-landing-reveal,
+  .ad-landing-page.reveal-ready .ad-landing-reveal.is-visible {
     opacity: 1;
     transform: none;
     transition: none;

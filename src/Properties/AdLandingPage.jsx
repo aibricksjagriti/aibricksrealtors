@@ -12,7 +12,7 @@ import {
 import { getLandingContractors, getLandingHero } from "@/lib/utils/landingHero";
 import LeadCaptureModal from "@/src/LeadCapture/LeadCaptureModal";
 import BookSiteVisitModal from "@/src/Properties/BookSiteVisitModal";
-import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo } from "@/src/Properties/landingShared";
+import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo, inView } from "@/src/Properties/landingShared";
 
 const money = (value) => {
   const amount = Number(value);
@@ -215,7 +215,8 @@ function CampaignLandingPage({ config, property }) {
       { threshold: 0.12, rootMargin: "0px 0px -8%" },
     );
 
-    revealItems.forEach((item) => observer.observe(item));
+    revealItems.forEach((item) => (inView(item) ? item.classList.add("is-visible") : observer.observe(item)));
+    page.classList.add("reveal-ready");
     return () => observer.disconnect();
   }, []);
 
