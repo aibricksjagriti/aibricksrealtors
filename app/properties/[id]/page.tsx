@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import propertyModel from "@/lib/models/Property";
 import {
@@ -15,7 +15,16 @@ import { buildMetadata } from "@/lib/utils/seo";
 import { convertTimestamps } from "@/lib/utils/timestampConverter";
 import PropertyDetailPageClient from "@/src/Properties/PropertyDetailPageClient";
 import AdLandingPage from "@/src/Properties/AdLandingPage";
-import { getAdLandingConfig } from "@/lib/data/adLandingPages";
+import AvantaraLandingPage from "@/src/Properties/AvantaraLandingPage";
+import TreetopsLandingPage from "@/src/Properties/TreetopsLandingPage";
+import { AD_LANDING_PREBUILT_SLUGS, getAdLandingConfig } from "@/lib/data/adLandingPages";
+
+// Each campaign layout is its own client component, so a page downloads only
+// the layout it renders.
+const LANDING_LAYOUTS = {
+  avantara: AvantaraLandingPage,
+  treetops: TreetopsLandingPage,
+} as const;
 
 export const revalidate = 300;
 
@@ -47,8 +56,11 @@ const createMetadata = buildMetadata as unknown as (
   options: MetadataInput,
 ) => Metadata;
 
-export async function generateStaticParams(): Promise<never[]> {
-  return [];
+// Campaign pages are built ahead (and refreshed every `revalidate` seconds),
+// so ad visitors get finished HTML at once instead of a loading screen while
+// the property is read. Other properties render on first visit.
+export async function generateStaticParams(): Promise<{ id: string }[]> {
+  return AD_LANDING_PREBUILT_SLUGS.map((id) => ({ id }));
 }
 
 const getPropertyByIdentifier = cache(
@@ -92,6 +104,7 @@ export async function generateMetadata({
       return createMetadata({
         title: landing.metaTitle,
         description: landing.metaDescription,
+        keywords: landing.metaKeywords,
         path: `/properties/${id}`,
       });
     }
@@ -117,7 +130,7 @@ export async function generateMetadata({
       landingConfig?.metaDescription ||
       truncate(property.description) ||
       truncate(getPropertyMarketingDescription(property)),
-    keywords: property.metaKeywords,
+    keywords: property.metaKeywords || landingConfig?.metaKeywords,
     canonicalUrl: property.canonicalUrl,
     path: `/properties/${canonicalSlug}`,
     image: property.mainPropertyImage,
@@ -139,7 +152,9 @@ export default async function PropertyDetailPage({
   }
 
   const canonicalSlug = getPropertySlug(property);
-  if (id !== canonicalSlug) redirect(`/properties/${canonicalSlug}`);
+  // Old and alternate addresses move here for good (308), so search engines
+  // and ads carry over to the current slug.
+  if (id !== canonicalSlug) permanentRedirect(`/properties/${canonicalSlug}`);
 
   const landing = getAdLandingConfig(canonicalSlug);
   if (landing) return renderLanding(canonicalSlug, landing, property);
@@ -159,6 +174,8 @@ function renderLanding(
   landing: LandingConfig,
   property: PropertyRecord | null,
 ) {
+  const LandingLayout =
+    LANDING_LAYOUTS[landing.layout as keyof typeof LANDING_LAYOUTS] || AdLandingPage;
   const projectRera = cleanPropertyText(property?.description).match(/\bPR\d{8,}\b/i)?.[0];
   const url = `https://www.aibricksrealtors.com/properties/${slug}`;
   const pageTitle = cleanPropertyText(property?.metaTitle) || landing.metaTitle;
@@ -212,7 +229,7 @@ function renderLanding(
           __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
         }}
       />
-      <AdLandingPage
+      <LandingLayout
         config={landing}
         property={property ? convertTimestamps(property) : null}
       />
