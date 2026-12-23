@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { ArrowLeft, ArrowRight, ChevronDown, Lock, Mail, MapPin, Menu, MessageCircle, Phone, Smartphone, User, X } from "lucide-react";
 
 import { MAIN_CONTACT_DISPLAY, MAIN_CONTACT_TEL, MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
-import { FloorPlanViewer, GalleryViewer } from "@/src/Properties/landingShared";
+import { FloorPlanViewer, GalleryViewer, inView } from "@/src/Properties/landingShared";
 
 // Layout modelled on the developer's own project page: full-screen film,
 // section tabs, overview with fact tiles, amenity zones beside a photo
@@ -286,7 +286,8 @@ export default function AvantaraLandingPage({ config, property }) {
         reveal.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -8%" });
-    page.querySelectorAll(".ad-landing-reveal").forEach((item) => reveal.observe(item));
+    page.querySelectorAll(".ad-landing-reveal").forEach((item) => (inView(item) ? item.classList.add("is-visible") : reveal.observe(item)));
+    page.classList.add("reveal-ready");
     const spy = new IntersectionObserver((entries) => {
       entries.forEach((entry) => { if (entry.isIntersecting) setActiveTab(entry.target.id); });
     }, { rootMargin: "-45% 0px -50% 0px" });

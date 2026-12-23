@@ -14,7 +14,7 @@ import {
 
 import { MAIN_CONTACT_DISPLAY, MAIN_CONTACT_TEL, MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
 import { getLandingHero } from "@/lib/utils/landingHero";
-import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo } from "@/src/Properties/landingShared";
+import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo, inView } from "@/src/Properties/landingShared";
 
 const jost = Jost({ subsets: ["latin"], weight: ["300", "400", "500", "600"], display: "swap", variable: "--font-jost" });
 
@@ -304,7 +304,8 @@ export default function TreetopsLandingPage({ config, property }) {
         observer.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -8%" });
-    page.querySelectorAll(".ad-landing-reveal").forEach((item) => observer.observe(item));
+    page.querySelectorAll(".ad-landing-reveal").forEach((item) => (inView(item) ? item.classList.add("is-visible") : observer.observe(item)));
+    page.classList.add("reveal-ready");
     return () => observer.disconnect();
   }, [galleryTabs.length]);
 

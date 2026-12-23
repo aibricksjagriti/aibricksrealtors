@@ -7,6 +7,11 @@ import Image, { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 
+// Sections are visible as soon as the HTML arrives. Once the page's script
+// runs, sections already on screen stay as they are and only those further
+// down fade in when scrolled to (see .reveal-ready in globals.css).
+export const inView = (el) => el.getBoundingClientRect().top < window.innerHeight * 1.05;
+
 // One <picture> so phones download only the phone image (when there is one).
 // Position comes from the --hero-pos-* variables set on the hero section.
 // `whole`: on phones the frame has the photo's own shape, so show all of it.
