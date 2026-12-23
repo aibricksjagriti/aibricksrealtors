@@ -77,10 +77,11 @@ function CampaignLandingPage({ config, property }) {
   const [galleryView, setGalleryView] = useState(null);
   const hasShownAutomaticLead = useRef(false);
   const pageRef = useRef(null);
+  const brokenImages = useBrokenImages(pageRef);
   const projectName = clean(property?.projectName, config.projectName);
   const location = clean(property?.subLocality || property?.locality, config.location);
   const gallery = [property?.mainPropertyImage, ...(property?.imageGallery || [])]
-    .filter((image) => typeof image === "string" && image.trim());
+    .filter((image) => typeof image === "string" && image.trim() && !brokenImages.has(image));
   // Gallery section: the config's tabbed photos, or else the admin photos.
   const galleryCopy = config.gallery || {};
   const galleryTabs = useMemo(() => {
@@ -232,7 +233,7 @@ function CampaignLandingPage({ config, property }) {
         name: unit.name || unit.key.replace("BHK", " BHK"),
         note: unit.note,
         soldOut: Boolean(unit.soldOut),
-        image: matching[0]?.image,
+        image: matching.find((plan) => plan?.image && !brokenImages.has(plan.image))?.image,
         area: areas.length
           ? Math.min(...areas) === Math.max(...areas)
             ? sqft(areas[0])
@@ -241,7 +242,7 @@ function CampaignLandingPage({ config, property }) {
         price: lowest && !unit.soldOut ? `From ${lowest}` : unit.price,
       };
     });
-  }, [plans, units]);
+  }, [plans, units, brokenImages]);
 
   const openLead = (source) => setLeadSource(source);
   const leadProps = {
@@ -298,7 +299,7 @@ function CampaignLandingPage({ config, property }) {
           <div className={`relative mx-auto w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-[calc(4.5rem+1px)] sm:aspect-auto sm:max-h-none ${wholeOnPhone || heroVideo ? "aspect-[var(--hero-ratio)]" : "aspect-square max-h-[56svh]"}`}>
             {heroVideo ? (
               <HeroVideo src={heroVideo} poster={heroImage.desktopImage} label={`${projectName} project video`} />
-            ) : heroImage.desktopImage ? (
+            ) : heroImage.desktopImage && !brokenImages.has(heroImage.desktopImage) && !brokenImages.has(heroImage.mobileImage) ? (
               <HeroPicture desktop={heroImage.desktopImage} mobile={heroImage.mobileImage} whole={wholeOnPhone} alt={`${projectName} residential project in ${location}`} />
             ) : (
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_20%,#29483d_0%,#101b18_55%,#070d0b_100%)]" />
@@ -337,6 +338,16 @@ function CampaignLandingPage({ config, property }) {
             <h2 className="text-3xl font-bold leading-tight sm:text-5xl">{project.title}<br /><span className="text-[#54755e]">{project.titleAccent}</span></h2>
             <div className="space-y-5 text-base leading-7 text-[#6e6e73]">{paragraphs.map((text, i) => <p key={`${i}-${text}`}>{text}</p>)}<button onClick={() => openLead("Project overview")} className="inline-flex items-center gap-2 border-b border-[#101b18] pb-1 font-bold text-[#101b18]">Request project details <ArrowUpRight size={17} /></button></div>
           </div>
+          {project.facts?.length > 0 && (
+            <dl className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-[#d2d2d7] bg-[#d2d2d7] sm:mt-14 sm:grid-cols-2 lg:grid-cols-3">
+              {project.facts.map(([label, value]) => (
+                <div key={label} className="flex items-baseline justify-between gap-6 bg-white px-5 py-4 sm:block sm:p-7">
+                  <dt className="shrink-0 text-sm text-[#6e6e73]">{label}</dt>
+                  <dd className="text-right font-bold leading-snug sm:mt-2 sm:text-left sm:text-xl">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {config.highlights?.length > 0 && (
             <div className="mt-10 grid gap-3 sm:mt-14 sm:gap-4 md:grid-cols-3">
               {config.highlights.map(([value, text], i) => (
@@ -505,6 +516,31 @@ function CampaignLandingPage({ config, property }) {
       <BookSiteVisitModal isOpen={siteVisitOpen} onClose={() => setSiteVisitOpen(false)} property={property || { propertyTitle: projectName, projectName, subLocality: location }} />
     </div>
   );
+}
+
+// Addresses of photos on the page that failed to load, so their place shows
+// the designed fallback instead of a broken-image icon. Image errors do not
+// bubble (hence capture), and photos in the server HTML can fail before React
+// attaches, so those are checked once on mount.
+function useBrokenImages(rootRef) {
+  const [broken, setBroken] = useState(() => new Set());
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const report = (img) => {
+      const src = img.getAttribute("src");
+      if (src) setBroken((current) => (current.has(src) ? current : new Set(current).add(src)));
+    };
+    const onError = (event) => {
+      if (event.target instanceof HTMLImageElement) report(event.target);
+    };
+    root.addEventListener("error", onError, true);
+    root.querySelectorAll("img").forEach((img) => {
+      if (img.complete && img.currentSrc && img.naturalWidth === 0) report(img);
+    });
+    return () => root.removeEventListener("error", onError, true);
+  }, [rootRef]);
+  return broken;
 }
 
 // One <picture> so phones download only the phone image (when there is one).
