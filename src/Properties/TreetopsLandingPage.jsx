@@ -14,7 +14,7 @@ import {
 
 import { MAIN_CONTACT_DISPLAY, MAIN_CONTACT_TEL, MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
 import { getLandingHero } from "@/lib/utils/landingHero";
-import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo } from "@/src/Properties/AdLandingPage";
+import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo } from "@/src/Properties/landingShared";
 
 const jost = Jost({ subsets: ["latin"], weight: ["300", "400", "500", "600"], display: "swap", variable: "--font-jost" });
 
@@ -33,6 +33,26 @@ const Icon = ({ name, ...props }) => {
 };
 
 const clean = (value, fallback) => (typeof value === "string" && value.trim() ? value.trim() : fallback);
+
+// Campaign photos in public/landing/ each have a phone-size copy named
+// <name>-m.webp. Images are served unresized (next.config.mjs), so phones
+// pick the small copy through srcset; other photos load as they are.
+const phoneCopy = (src) =>
+  typeof src === "string" && /^\/landing\/.+\.webp$/.test(src) && !src.endsWith("-m.webp") ? src.replace(/\.webp$/, "-m.webp") : null;
+function Photo({ src, alt, sizes, className = "" }) {
+  const small = phoneCopy(src);
+  return (
+    <img
+      src={src}
+      srcSet={small ? `${small} 800w, ${src} 1600w` : undefined}
+      sizes={small ? sizes : undefined}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={`absolute inset-0 h-full w-full ${className}`}
+    />
+  );
+}
 
 // Marked frame where a photo or video still has to be supplied. Shown only
 // while config.showSlots is on (for the client's review of the layout).
@@ -333,7 +353,13 @@ export default function TreetopsLandingPage({ config, property }) {
         >
           <div className={`relative w-full overflow-hidden sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-19 ${heroVideo ? "aspect-[var(--hero-ratio)] sm:aspect-auto" : heroImage.desktopImage ? "aspect-[4/5] max-h-[62svh] sm:aspect-auto sm:max-h-none" : config.showSlots ? "aspect-video sm:aspect-auto" : "h-40 sm:h-auto"}`}>
             {heroVideo ? (
-              <HeroVideo src={heroVideo} poster={heroImage.desktopImage} label={`${projectName} project video`} />
+              <HeroVideo
+                src={heroVideo}
+                mobileSrc={heroVideo === config.heroImage?.video ? config.heroImage?.videoMobile : undefined}
+                poster={heroImage.desktopImage}
+                mobilePoster={heroImage.desktopImage === config.heroImage?.desktop ? phoneCopy(heroImage.desktopImage) : undefined}
+                label={`${projectName} project video`}
+              />
             ) : heroImage.desktopImage ? (
               <HeroPicture desktop={heroImage.desktopImage} mobile={heroImage.mobileImage} alt={`${projectName}, hill-facing towers in Hinjawadi`} />
             ) : (
@@ -348,7 +374,8 @@ export default function TreetopsLandingPage({ config, property }) {
           </div>
           <div className="relative mx-auto w-full max-w-7xl px-5 pb-10 pt-6 text-white sm:px-6 sm:pb-20 lg:px-8 lg:pb-24 [text-shadow:0_1px_14px_rgba(0,0,0,0.35)]">
             <p className="inline-flex items-center gap-2 rounded-full bg-[#b38244] px-4 py-1.5 text-sm font-medium">{hero.badge}</p>
-            <h1 className="mt-5 max-w-3xl text-[2.6rem] font-medium leading-[1.05] sm:text-6xl lg:text-7xl">{hero.title}</h1>
+            {hero.h1 && <h1 className="mt-5 text-lg font-medium text-[#f1dfc3] sm:text-xl">{hero.h1}</h1>}
+            <p className={`${hero.h1 ? "mt-2" : "mt-5"} max-w-3xl text-[2.6rem] font-medium leading-[1.05] sm:text-6xl lg:text-7xl`}>{hero.title}</p>
             <p className="mt-4 max-w-xl text-lg font-normal leading-7 text-white/95 sm:text-xl">{hero.text}</p>
             <p className="mt-6 text-white/90">Starting at</p>
             <p className="text-4xl font-medium sm:text-5xl">{hero.price}<span className="ml-2 align-top text-base font-normal text-white/90">{hero.priceNote}</span></p>
@@ -382,7 +409,7 @@ export default function TreetopsLandingPage({ config, property }) {
             <div className="ad-landing-reveal mx-auto mt-14 max-w-7xl px-5 sm:px-6 lg:px-8">
               {elevation.src ? (
                 <button type="button" onClick={() => setGalleryView({ images: [elevation], index: 0 })} style={elevation.ratio ? { aspectRatio: elevation.ratio } : undefined} className={`relative block w-full overflow-hidden rounded-2xl sm:rounded-3xl ${elevation.ratio ? "" : "aspect-[16/10] sm:aspect-[21/9]"}`}>
-                  <Image src={elevation.src} alt={elevation.caption || `${projectName} elevation`} fill sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
+                  <Photo src={elevation.src} alt={elevation.caption || `${projectName} elevation`} sizes="(max-width: 1280px) 100vw, 1280px" className="object-cover" />
                 </button>
               ) : (
                 <div className="relative aspect-[16/10] w-full overflow-hidden rounded-3xl sm:aspect-[21/9]"><Slot slot={elevation} className="rounded-3xl" /></div>
@@ -403,7 +430,7 @@ export default function TreetopsLandingPage({ config, property }) {
                     <li key={item.caption} className="relative aspect-[4/5] overflow-hidden rounded-2xl sm:rounded-3xl">
                       {item.src ? (
                         <button type="button" onClick={() => setGalleryView({ images: realImages, index: realImages.indexOf(item) })} className="group absolute inset-0 block text-left">
-                          <Image src={item.src} alt={item.caption} fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                          <Photo src={item.src} alt={item.caption} sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105" />
                           <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0d2a1c]/85 via-[#0d2a1c]/30 to-transparent px-4 pb-4 pt-16 sm:px-5 sm:pb-5">
                             <span className="block text-base font-medium leading-snug text-white sm:text-lg">{item.caption}</span>
                           </span>
@@ -430,7 +457,7 @@ export default function TreetopsLandingPage({ config, property }) {
             <div className="ad-landing-reveal mt-12 grid overflow-hidden rounded-3xl bg-white shadow-[0_20px_50px_rgba(18,59,39,0.10)] lg:grid-cols-2">
               <button type="button" onClick={() => (leadCompleted && configuration.planImage ? setZoomPlan({ src: configuration.planImage, alt: `${configuration.unit} unit plan`, name: configuration.unit }) : openLead("Configuration floor plan", "Download floor plan", "Share your details to download the 3 BHK unit plan."))} className="group relative min-h-72 overflow-hidden bg-[#eef6f0] sm:min-h-96">
                 {configuration.planImage ? (
-                  <Image src={configuration.planImage} alt={`${configuration.unit} unit plan`} fill sizes="(max-width: 1024px) 100vw, 50vw" className={`object-contain p-6 ${leadCompleted ? "" : "scale-105 blur-[6px]"}`} />
+                  <Photo src={leadCompleted ? configuration.planImage : phoneCopy(configuration.planImage) || configuration.planImage} alt={`${configuration.unit} unit plan`} sizes="(max-width: 1024px) 100vw, 50vw" className={`object-contain p-6 ${leadCompleted ? "" : "scale-105 blur-[6px]"}`} />
                 ) : config.showSlots && configuration.planSlot ? (
                   <Slot slot={configuration.planSlot} />
                 ) : (
@@ -530,7 +557,7 @@ export default function TreetopsLandingPage({ config, property }) {
                     <div key={image.caption} className="relative aspect-[4/3] overflow-hidden rounded-2xl"><Slot slot={image} className="rounded-2xl" /></div>
                   ) : (
                     <button key={image.src} type="button" onClick={() => { const photos = activeGallery.images.filter((item) => item.src); setGalleryView({ images: photos, index: photos.indexOf(image) }); }} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#eef6f0] text-left">
-                      <Image src={image.src} alt={image.caption || `${projectName} photo`} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />
+                      <Photo src={image.src} alt={image.caption || `${projectName} photo`} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none" />
                       {image.caption && <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-5 pb-4 pt-12 text-base font-medium text-white">{image.caption}</span>}
                     </button>
                   ))}
@@ -553,7 +580,7 @@ export default function TreetopsLandingPage({ config, property }) {
               <div className="overflow-hidden rounded-3xl bg-white p-2 shadow-[0_12px_36px_rgba(18,59,39,0.08)]">
                 {neighbourhood.image?.src ? (
                   <div className="relative h-80 overflow-hidden rounded-2xl sm:h-full sm:min-h-[26rem]">
-                    <Image src={neighbourhood.image.src} alt={neighbourhood.image.caption} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
+                    <Photo src={neighbourhood.image.src} alt={neighbourhood.image.caption} sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
                   </div>
                 ) : (
                 <iframe title={`${projectName} location map`} src={`https://maps.google.com/maps?q=${encodeURIComponent(neighbourhood.mapQuery)}&z=14&output=embed`} className="h-72 w-full rounded-2xl border-0 sm:h-full sm:min-h-[26rem]" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
@@ -610,7 +637,7 @@ export default function TreetopsLandingPage({ config, property }) {
         {/* FAQ */}
         <section className="bg-[#f3f4f2] py-16 sm:py-24">
           <div className="mx-auto max-w-3xl px-5">
-            <div className="text-center"><Eyebrow>Good to know</Eyebrow><Heading center>Questions, answered.</Heading></div>
+            <div className="text-center"><Eyebrow>Good to know</Eyebrow><Heading center>{config.faqTitle || "Questions, answered."}</Heading></div>
             <div className="mt-10 divide-y divide-[#1f5a3c]/15">
               {config.faqs.map(([question, answer]) => (
                 <details key={question} className="group py-5">
