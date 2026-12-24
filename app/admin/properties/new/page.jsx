@@ -247,7 +247,7 @@ export default function NewPropertyPage() {
     // Step 5: Building Info
     projectName: "",
     builderName: "",
-    reraRegistrationNumber: "A041262600696",
+    reraRegistrationNumber: "",
     totalUnitsInProject: "",
     numberOfTowers: "",
     numberOfLifts: "",

@@ -1,4 +1,5 @@
 "use client";
+import { projectReraNumber } from "@/lib/utils/rera";
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -435,7 +436,7 @@ export default function EditPropertyPage() {
           // Step 5: Building Info
           projectName: getValue(property.projectName),
           builderName: getValue(property.builderName),
-          reraRegistrationNumber: getValue(property.reraRegistrationNumber),
+          reraRegistrationNumber: projectReraNumber(property.reraRegistrationNumber),
           totalUnitsInProject: getValue(property.totalUnitsInProject),
           numberOfTowers: getValue(property.numberOfTowers),
           numberOfLifts: getValue(property.numberOfLifts),

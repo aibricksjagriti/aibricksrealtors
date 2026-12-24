@@ -1,4 +1,5 @@
 "use client";
+import { projectReraNumber } from "@/lib/utils/rera";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -466,7 +467,7 @@ export default function PropertyViewPage() {
                     <p className="font-semibold text-gray-800">{property.builderName}</p>
                   </div>
                 )}
-                {property.reraRegistrationNumber && (
+                {projectReraNumber(property.reraRegistrationNumber) && (
                   <div>
                     <p className="text-sm text-gray-500 mb-1">RERA Registration</p>
                     <p className="font-semibold text-gray-800">{property.reraRegistrationNumber}</p>

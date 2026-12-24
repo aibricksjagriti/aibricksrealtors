@@ -7,14 +7,14 @@ import toast from "react-hot-toast";
 import {
   Accessibility, ArrowUpRight, Award, Baby, Bike, Briefcase, Building2, ChevronDown, Clapperboard, Coffee, Dumbbell, Film,
   Flag, Gamepad2, GraduationCap, HandCoins, HeartPulse, House, ImageIcon, IndianRupee, Leaf, Lock, Mail, MapPin, Menu,
-  MessageCircle, Mountain, MountainSnow, Music, Palette, PartyPopper, PawPrint, Phone, Presentation, Puzzle,
+  Mountain, MountainSnow, Music, Palette, PartyPopper, PawPrint, Phone, Presentation, Puzzle,
   School, ShieldCheck, ShoppingBag, Smartphone, Store, Target, Trophy, Footprints, TrainFront, User, Users,
   Waves, X,
 } from "lucide-react";
 
 import { MAIN_CONTACT_DISPLAY, MAIN_CONTACT_TEL, MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
 import { getLandingHero } from "@/lib/utils/landingHero";
-import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo, inView } from "@/src/Properties/landingShared";
+import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo, WhatsAppBarLink, WhatsAppFloat, inView } from "@/src/Properties/landingShared";
 
 const jost = Jost({ subsets: ["latin"], weight: ["300", "400", "500", "600"], display: "swap", variable: "--font-jost" });
 
@@ -236,6 +236,7 @@ export default function TreetopsLandingPage({ config, property }) {
   const pageRef = useRef(null);
 
   const projectName = clean(property?.projectName, config.projectName);
+  const { rera } = config; // admin's number, else the page's own
   const { hero, overview, signatureAmenities: signature, configuration, amenities, advantage, neighbourhood, developerStory, contact } = config;
   const heroImage = getLandingHero(property, config);
   const heroVideo = heroImage.video;
@@ -661,7 +662,7 @@ export default function TreetopsLandingPage({ config, property }) {
             <p className="text-sm font-medium uppercase tracking-[0.16em] text-[#e3c79f]">Project</p>
             <p className="mt-3 text-lg font-medium text-white">{projectName} – {config.navTagline}</p>
             <p className="text-sm">{neighbourhood.address}</p>
-            {config.rera && <p className="mt-3 text-sm">MahaRERA No. {config.rera.number}{config.rera.name && ` (${config.rera.name})`}. Available at maharera.maharashtra.gov.in under registered projects.</p>}
+            {rera && <p className="mt-3 text-sm">MahaRERA No. {rera.number}{rera.name && ` (${rera.name})`}. Available at maharera.maharashtra.gov.in under registered projects.</p>}
           </div>
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.16em] text-[#e3c79f]">Contact</p>
@@ -673,8 +674,9 @@ export default function TreetopsLandingPage({ config, property }) {
       </footer>
 
       {/* Phone action bar */}
+      <WhatsAppFloat message={`Hello, I would like details of ${projectName} Phase 3.`} />
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/15 bg-[#123b27] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-medium text-white lg:hidden">
-        <a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName} Phase 3.`)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl"><MessageCircle size={18} /> WhatsApp</a>
+        <WhatsAppBarLink message={`Hello, I would like details of ${projectName} Phase 3.`} className="rounded-xl" />
         <button type="button" onClick={() => openLead("Mobile sticky enquiry")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#b38244]"><Phone size={18} /> Enquire now</button>
       </div>
 

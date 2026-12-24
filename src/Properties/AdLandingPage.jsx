@@ -2,17 +2,16 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, MapPin, Maximize2, MessageCircle, Phone } from "lucide-react";
+import { ArrowUpRight, ChevronDown, MapPin, Maximize2, Phone } from "lucide-react";
 
 import {
   MAIN_CONTACT_DISPLAY,
   MAIN_CONTACT_TEL,
-  MAIN_CONTACT_WHATSAPP,
 } from "@/lib/constants/contact";
 import { getLandingContractors, getLandingHero } from "@/lib/utils/landingHero";
 import LeadCaptureModal from "@/src/LeadCapture/LeadCaptureModal";
 import BookSiteVisitModal from "@/src/Properties/BookSiteVisitModal";
-import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo, inView } from "@/src/Properties/landingShared";
+import { FloorPlanViewer, GalleryViewer, HeroPicture, HeroVideo, WhatsAppBarLink, WhatsAppFloat, inView } from "@/src/Properties/landingShared";
 
 const money = (value) => {
   const amount = Number(value);
@@ -53,11 +52,6 @@ const sqft = (value) => {
   return Number.isFinite(n) && n > 0 ? `${n.toLocaleString("en-IN")} sq. ft.` : null;
 };
 
-const findRera = (property) =>
-  clean(property?.description, "").match(/\bPR\d{8,}\b/i)?.[0] ||
-  (String(property?.reraRegistrationNumber || "").startsWith("PR")
-    ? property.reraRegistrationNumber
-    : null);
 
 // Campaign landing page. `config` comes from lib/data/adLandingPages.js;
 // `property` is the admin record for the same slug, or null if it has not been
@@ -97,7 +91,7 @@ function CampaignLandingPage({ config, property }) {
       ? property.amenities
       : config.amenities.fallback;
   const plans = Array.isArray(property?.floorPlans) ? property.floorPlans : [];
-  const projectRera = findRera(property);
+  const { rera } = config; // admin's number, else the page's own
   const { hero, project, residences: residenceCopy, neighbourhood } = config;
   const heroImage = getLandingHero(property, config);
   const heroVideo = heroImage.video;
@@ -252,7 +246,7 @@ function CampaignLandingPage({ config, property }) {
     propertyLocation: `${location}, Pune`,
   };
   const reraLine = [
-    projectRera && `MahaRERA No. ${projectRera}`,
+    rera && `MahaRERA No. ${rera.number}`,
     possession && `RERA possession: ${possession}`,
   ].filter(Boolean).join(" · ");
   const configLabel = adminConfigs
@@ -508,7 +502,8 @@ function CampaignLandingPage({ config, property }) {
 
       <footer className="bg-[#f5f5f7] px-5 py-12 text-[#1d1d1f]"><div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-3"><div>{config.logo ? <div className="inline-flex rounded-xl bg-white px-4 py-3"><Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} className="h-10 w-auto object-contain" /></div> : <p className="text-sm leading-6 text-[#6e6e73]">Independent real estate advisory for informed property decisions.</p>}</div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Project</p><p className="mt-3 font-bold">{projectName}</p><p className="text-sm text-[#6e6e73]">{configLabel} residences · {location}, Pune</p>{reraLine && <p className="mt-2 text-xs text-[#6e6e73]">{reraLine}</p>}</div><div><p className="text-xs font-bold uppercase tracking-widest text-[#54755e]">Contact</p><a href={MAIN_CONTACT_TEL} className="mt-3 block font-bold text-[#0066cc]">{MAIN_CONTACT_DISPLAY}</a><button onClick={() => openLead("Footer enquiry")} className="mt-2 text-sm text-[#6e6e73]">Request a callback ↗</button></div></div><div className="mx-auto mt-10 max-w-7xl border-t border-[#d2d2d7] pt-6 text-xs leading-5 text-[#6e6e73]">Project information, pricing, availability and imagery are indicative and must be verified from authorised documents. AI Bricks Realtors is a real estate advisory platform.</div></footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/20 bg-[#101b18] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-bold text-white shadow-2xl lg:hidden"><a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex items-center justify-center gap-2 rounded-lg px-3 py-3"><MessageCircle size={18} /> WhatsApp</a><button onClick={() => openLead("Mobile sticky enquiry")} className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-3 text-[#101b18]"><Phone size={18} /> Enquire now</button></div>
+      <WhatsAppFloat message={`Hello, I would like details of ${projectName}.`} />
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/20 bg-[#101b18] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-bold text-white shadow-2xl lg:hidden"><WhatsAppBarLink message={`Hello, I would like details of ${projectName}.`} className="rounded-lg" /><button onClick={() => openLead("Mobile sticky enquiry")} className="flex items-center justify-center gap-2 rounded-lg bg-white px-3 py-3 text-[#101b18]"><Phone size={18} /> Enquire now</button></div>
 
       <LeadCaptureModal open={Boolean(leadSource)} onClose={() => setLeadSource(null)} onSuccess={() => setLeadCompleted(true)} title={`Enquire about ${projectName}`} subtitle="Share your details to receive current pricing, floor plans and availability." submitLabel="Request details" messagePrefix={`[${projectName} ad landing page] CTA: ${leadSource || "General enquiry"}`} {...leadProps} />
       {zoomPlan && <FloorPlanViewer plan={zoomPlan} onClose={() => setZoomPlan(null)} />}
