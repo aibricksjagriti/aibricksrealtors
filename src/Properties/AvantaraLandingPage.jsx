@@ -15,7 +15,8 @@ import { FloorPlanViewer, GalleryViewer, inView } from "@/src/Properties/landing
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], display: "swap", variable: "--font-serif" });
 const sans = Open_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap", variable: "--font-sans" });
 
-const GOLD = "#c9963a";
+// Kohinoor brand red; text and buttons use darker reds for contrast.
+const BRAND = "#ef4130";
 const clean = (value, fallback) => (typeof value === "string" && value.trim() ? value.trim() : fallback);
 const key = (value) => String(value || "").replace(/\s/g, "").toUpperCase();
 const money = (value) => {
@@ -26,8 +27,8 @@ const money = (value) => {
 
 function Eyebrow({ children, light = false }) {
   return (
-    <p className={`flex items-center gap-3 text-[15px] font-semibold ${light ? "text-[#e4c48a]" : "text-[#8a6420]"}`}>
-      <span className="h-px w-10" style={{ background: GOLD }} aria-hidden="true" />
+    <p className={`flex items-center gap-3 text-[15px] font-semibold ${light ? "text-white" : "text-[#c42b1c]"}`}>
+      <span className="h-px w-10" style={{ background: BRAND }} aria-hidden="true" />
       {children}
     </p>
   );
@@ -35,7 +36,7 @@ function Eyebrow({ children, light = false }) {
 
 function PrimaryButton({ children, onClick, className = "" }) {
   return (
-    <button type="button" onClick={onClick} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-none bg-[#c9963a] px-7 text-[15px] font-semibold text-[#1d1d1d] transition hover:bg-[#b5842c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9963a] ${className}`}>
+    <button type="button" onClick={onClick} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-none bg-[#d63020] px-7 text-[15px] font-semibold text-white transition hover:bg-[#b5251a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ef4130] ${className}`}>
       {children}
     </button>
   );
@@ -105,7 +106,7 @@ function LeadForm({ source, leadProps, projectName, submitLabel = "Submit", onSu
         <div key={field}>
           <label className="relative block">
             <span className="sr-only">{placeholder}</span>
-            <FieldIcon size={18} aria-hidden="true" className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${dark ? "text-white/55" : "text-[#8a6420]"}`} />
+            <FieldIcon size={18} aria-hidden="true" className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${dark ? "text-white/55" : "text-[#c42b1c]"}`} />
             <input
               type={type}
               value={form[field]}
@@ -117,8 +118,8 @@ function LeadForm({ source, leadProps, projectName, submitLabel = "Submit", onSu
               aria-invalid={Boolean(errors[field])}
               className={`h-12 w-full border pl-11 pr-4 text-base outline-none transition focus:ring-2 ${
                 dark
-                  ? "border-white/25 bg-white/[0.06] text-white placeholder:text-white/55 focus:border-[#c9963a] focus:ring-[#c9963a]/25"
-                  : "border-[#d9d6cf] bg-white text-[#2c2c2c] placeholder:text-[#6b6b6b] focus:border-[#c9963a] focus:ring-[#c9963a]/20"
+                  ? "border-white/25 bg-white/[0.06] text-white placeholder:text-white/55 focus:border-white focus:ring-white/20"
+                  : "border-[#d4d5d6] bg-white text-[#2c2c2c] placeholder:text-[#6b6b6b] focus:border-[#414042] focus:ring-[#414042]/15"
               } ${errors[field] ? "border-[#d64533]" : ""}`}
             />
           </label>
@@ -126,7 +127,7 @@ function LeadForm({ source, leadProps, projectName, submitLabel = "Submit", onSu
         </div>
       ))}
       <p className={`text-xs leading-5 ${dark ? "text-white/60" : "text-[#6b6b6b]"}`}>I agree to be contacted by AI Bricks Realtors by call, SMS, email or WhatsApp.</p>
-      <button type="submit" disabled={submitting} className="inline-flex min-h-12 w-full items-center justify-center bg-[#c9963a] px-7 text-[15px] font-semibold text-[#1d1d1d] transition hover:bg-[#b5842c] disabled:opacity-60">
+      <button type="submit" disabled={submitting} className="inline-flex min-h-12 w-full items-center justify-center bg-[#d63020] px-7 text-[15px] font-semibold text-white transition hover:bg-[#b5251a] disabled:opacity-60">
         {submitting ? "Submitting…" : submitLabel}
       </button>
     </form>
@@ -145,8 +146,8 @@ function LeadModal({ title, text, eyebrow, onClose, children }) {
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="avantara-lead-title" className="max-h-[92svh] w-full overflow-y-auto bg-white shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:max-w-md">
         <div className="relative bg-[#232323] px-6 pb-6 pt-7 text-white sm:px-8">
-          <span className="absolute inset-x-0 top-0 h-1" style={{ background: GOLD }} aria-hidden="true" />
-          {eyebrow && <p className="pr-12 text-sm font-semibold text-[#e4c48a]">{eyebrow}</p>}
+          <span className="absolute inset-x-0 top-0 h-1" style={{ background: BRAND }} aria-hidden="true" />
+          {eyebrow && <p className="pr-12 text-sm font-semibold text-white">{eyebrow}</p>}
           <h3 id="avantara-lead-title" className="mt-1 pr-10 text-[2rem] font-semibold leading-tight [font-family:var(--font-serif)]">{title}</h3>
           {text && <p className="mt-2 text-[15px] leading-6 text-white/75">{text}</p>}
           <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid h-11 w-11 place-items-center text-white/80 transition hover:bg-white/10 hover:text-white"><X size={22} /></button>
@@ -203,7 +204,7 @@ function LazyMap({ src, title }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className="relative h-80 w-full flex-1 bg-[#efe9dd] sm:min-h-[28rem]">
+    <div ref={ref} className="relative h-80 w-full flex-1 bg-[#e6e7e8] sm:min-h-[28rem]">
       {show && <iframe title={title} src={src} referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="absolute inset-0 h-full w-full border-0" />}
     </div>
   );
@@ -313,15 +314,15 @@ export default function AvantaraLandingPage({ config, property }) {
       <header className="fixed inset-x-0 top-0 z-50 !border-b !border-black/5 !bg-white/95 !text-[#2c2c2c] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[4.5rem] sm:px-6 lg:px-8">
           <a href="#top" aria-label={`${projectName} home`} className="shrink-0">
-            <Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} priority className="h-10 w-auto sm:h-12" />
+            <Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} priority className="h-9 w-auto xl:h-12" />
           </a>
           <nav className="hidden items-center gap-7 text-[15px] font-medium lg:flex" aria-label="Page sections">
-            {tabs.map(([id, label]) => <a key={id} href={`#${id}`} className="transition hover:text-[#8a6420]">{label}</a>)}
-            <a href="#enquire" className="transition hover:text-[#8a6420]">Contact</a>
+            {tabs.map(([id, label]) => <a key={id} href={`#${id}`} className="transition hover:text-[#c42b1c]">{label}</a>)}
+            <a href="#enquire" className="transition hover:text-[#c42b1c]">Contact</a>
           </nav>
           <div className="flex items-center gap-2">
-            <a href={MAIN_CONTACT_TEL} className="hidden min-h-11 items-center gap-2 px-3 text-[15px] font-semibold sm:inline-flex"><Phone size={17} /> {MAIN_CONTACT_DISPLAY}</a>
-            <button type="button" onClick={() => openLead("Header enquiry")} className="inline-flex min-h-11 items-center bg-[#2c2c2c] px-5 text-sm font-semibold text-white transition hover:bg-black sm:text-[15px]">Enquire now</button>
+            <a href={MAIN_CONTACT_TEL} className="hidden min-h-11 items-center gap-2 px-3 text-[15px] font-semibold md:inline-flex lg:hidden xl:inline-flex"><Phone size={17} /> {MAIN_CONTACT_DISPLAY}</a>
+            <button type="button" onClick={() => openLead("Header enquiry")} className="hidden sm:inline-flex min-h-11 items-center bg-[#2c2c2c] px-5 text-sm font-semibold text-white transition hover:bg-black sm:text-[15px]">Enquire now</button>
             <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label="Menu" className="grid h-11 w-11 place-items-center lg:hidden">{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
           </div>
         </div>
@@ -341,13 +342,13 @@ export default function AvantaraLandingPage({ config, property }) {
               <img src={config.heroImage.mobile} alt={`${projectName} podium garden, artistic impression`} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             </picture>
             <HeroFilm youtubeId={config.heroImage.youtubeId} />
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.15)_0%,rgba(0,0,0,0.05)_40%,rgba(0,0,0,0.72)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.5)_0%,rgba(0,0,0,0.05)_30%,rgba(0,0,0,0.72)_100%)]" />
           </div>
-          {config.award && (
-            <Image src={config.award.src} alt={config.award.alt} width={config.award.width} height={config.award.height} className="absolute right-4 top-16 z-10 h-auto w-14 sm:right-10 sm:top-[4.5rem] sm:w-[4.6rem] lg:right-16" />
+          {config.developerLogo && (
+            <Image src={config.developerLogo.src} alt={config.developerLogo.alt} width={config.developerLogo.width} height={config.developerLogo.height} className="absolute right-4 top-[5.25rem] z-10 h-auto w-32 drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)] sm:right-6 sm:top-24 sm:w-48 lg:right-8" />
           )}
           <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-5 pb-10 text-white sm:px-6 sm:pb-16 lg:px-8">
-            <p className="text-[15px] font-semibold text-[#e4c48a]">{hero.eyebrow}</p>
+            <p className="text-[15px] font-semibold text-white">{hero.eyebrow}</p>
             <p className="mt-3 max-w-3xl text-[2.5rem] font-semibold leading-[1.02] [font-family:var(--font-serif)] sm:text-6xl lg:text-7xl">{hero.title}</p>
             <ul className="mt-5 flex flex-wrap gap-2">
               {hero.chips.map((chip) => <li key={chip} className="border border-white/35 bg-black/25 px-3.5 py-1.5 text-sm font-medium backdrop-blur-sm sm:text-[15px]">{chip}</li>)}
@@ -365,7 +366,7 @@ export default function AvantaraLandingPage({ config, property }) {
             {tabs.map(([id, label]) => (
               <a key={id} href={`#${id}`} aria-current={activeTab === id ? "true" : undefined} className={`relative shrink-0 px-3 py-4 text-[15px] font-semibold transition sm:px-1 ${activeTab === id ? "text-[#2c2c2c]" : "text-[#6b6b6b] hover:text-[#2c2c2c]"}`}>
                 {label}
-                <span className={`absolute inset-x-3 bottom-0 h-0.5 transition sm:inset-x-1 ${activeTab === id ? "opacity-100" : "opacity-0"}`} style={{ background: GOLD }} />
+                <span className={`absolute inset-x-3 bottom-0 h-0.5 transition sm:inset-x-1 ${activeTab === id ? "opacity-100" : "opacity-0"}`} style={{ background: BRAND }} />
               </a>
             ))}
           </div>
@@ -385,7 +386,7 @@ export default function AvantaraLandingPage({ config, property }) {
               <Eyebrow>{overview.eyebrow}</Eyebrow>
               <h1 className="mt-4 text-[2.2rem] font-semibold leading-[1.08] text-[#2c2c2c] [font-family:var(--font-serif)] sm:text-5xl">{overview.title}</h1>
               <div className="mt-6 space-y-4 text-[17px] leading-8 text-[#555]">{overview.paragraphs.map((text) => <p key={text}>{text}</p>)}</div>
-              <dl className="mt-9 grid grid-cols-2 gap-px overflow-hidden border border-[#e7e2d8] bg-[#e7e2d8] sm:grid-cols-3">
+              <dl className="mt-9 grid grid-cols-2 gap-px overflow-hidden border border-[#e6e7e8] bg-[#e6e7e8] sm:grid-cols-3">
                 {overview.stats.map(([icon, value, label]) => (
                   <div key={label} className="bg-white p-4 sm:p-5">
                     <img src={icon} alt="" width={34} height={34} loading="lazy" className="h-8 w-8" />
@@ -411,7 +412,7 @@ export default function AvantaraLandingPage({ config, property }) {
         </section>
 
         {/* Residences */}
-        <section id="residences" className="scroll-mt-32 bg-[#f6f4ef] py-14 sm:py-20 lg:py-24">
+        <section id="residences" className="scroll-mt-32 bg-[#f6f6f6] py-14 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <div className="ad-landing-reveal max-w-2xl">
               <Eyebrow>{residences.eyebrow}</Eyebrow>
@@ -424,12 +425,12 @@ export default function AvantaraLandingPage({ config, property }) {
                   <button
                     type="button"
                     onClick={() => (leadCompleted && unit.image ? setZoomPlan({ src: unit.image, alt: `${unit.name} floor plan`, name: unit.name }) : openLead(`${unit.name} floor plan`, `${unit.name} floor plan`, "Share your details to view the floor plan and current price."))}
-                    className="group relative h-60 overflow-hidden bg-[#efe9dd] sm:h-72"
+                    className="group relative h-60 overflow-hidden bg-[#e6e7e8] sm:h-72"
                   >
                     {unit.image ? (
                       <Image src={unit.image} alt={`${unit.name} floor plan`} fill sizes="(max-width: 768px) 100vw, 50vw" className={`object-contain p-5 ${leadCompleted ? "" : "scale-105 blur-[6px]"}`} />
                     ) : (
-                      <span className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent_0_35px,rgba(201,150,58,0.16)_35px_36px),repeating-linear-gradient(90deg,transparent_0_35px,rgba(201,150,58,0.16)_35px_36px)]" />
+                      <span className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent_0_35px,rgba(65,64,66,0.10)_35px_36px),repeating-linear-gradient(90deg,transparent_0_35px,rgba(65,64,66,0.10)_35px_36px)]" />
                     )}
                     <span className="absolute inset-0 grid place-items-center">
                       <span className="inline-flex items-center gap-2 bg-[#2c2c2c]/90 px-5 py-3 text-[15px] font-semibold text-white transition group-hover:bg-black"><Lock size={17} /> {leadCompleted && unit.image ? "View floor plan" : "Unlock floor plan"}</span>
@@ -438,7 +439,7 @@ export default function AvantaraLandingPage({ config, property }) {
                   <div className="flex flex-1 flex-col p-6 sm:p-7">
                     <div className="flex items-baseline justify-between gap-4">
                       <h3 className="text-[2rem] font-semibold [font-family:var(--font-serif)]">{unit.name}</h3>
-                      <p className="text-right text-lg font-semibold text-[#8a6420]">{unit.price}</p>
+                      <p className="text-right text-lg font-semibold text-[#c42b1c]">{unit.price}</p>
                     </div>
                     <p className="mt-1 text-[15px] text-[#6b6b6b]">{unit.area}</p>
                     <button type="button" onClick={() => openLead(`${unit.name} price`, `${unit.name} price sheet`, "Share your details to receive the current price and availability.")} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 border border-[#2c2c2c] px-6 text-[15px] font-semibold transition hover:bg-[#2c2c2c] hover:text-white">Check price and availability</button>
@@ -447,7 +448,7 @@ export default function AvantaraLandingPage({ config, property }) {
               ))}
             </div>
             {residences.facts?.length > 0 && (
-              <dl className="ad-landing-reveal mt-8 grid gap-x-10 gap-y-4 border-t border-[#ddd6c8] pt-8 sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="ad-landing-reveal mt-8 grid gap-x-10 gap-y-4 border-t border-[#d9dadb] pt-8 sm:grid-cols-2 lg:grid-cols-3">
                 {residences.facts.map(([label, value]) => (
                   <div key={label}><dt className="text-sm text-[#6b6b6b]">{label}</dt><dd className="mt-0.5 text-[17px] font-semibold">{value}</dd></div>
                 ))}
@@ -464,7 +465,7 @@ export default function AvantaraLandingPage({ config, property }) {
               <h2 className="mt-4 text-[2rem] font-semibold leading-[1.1] [font-family:var(--font-serif)] sm:text-5xl">{amenities.title}</h2>
               <p className="mt-5 text-[17px] leading-8 text-[#555]">{amenities.text}</p>
               <ul className="mt-6 flex flex-wrap gap-2" aria-label="Amenity zones">
-                {amenities.zones.map((zone) => <li key={zone} className="border border-[#e2d3b4] bg-[#fbf7ef] px-3 py-1.5 text-sm font-medium text-[#6d4f19]">{zone}</li>)}
+                {amenities.zones.map((zone) => <li key={zone} className="border border-[#f3c9c3] bg-[#fef4f2] px-3 py-1.5 text-sm font-medium text-[#8f2115]">{zone}</li>)}
               </ul>
               <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
                 {visibleAmenities.map(([name, icon]) => (
@@ -484,7 +485,7 @@ export default function AvantaraLandingPage({ config, property }) {
               </div>
             </div>
             <div className="ad-landing-reveal relative order-1 lg:order-2 lg:sticky lg:top-36">
-              <div className="relative aspect-[16/11] overflow-hidden bg-[#efe9dd] lg:aspect-[4/5] lg:max-h-[44rem]">
+              <div className="relative aspect-[16/11] overflow-hidden bg-[#e6e7e8] lg:aspect-[4/5] lg:max-h-[44rem]">
                 {slides.map((image, i) => (
                   <button
                     key={image.src}
@@ -517,7 +518,7 @@ export default function AvantaraLandingPage({ config, property }) {
         </section>
 
         {/* Location */}
-        <section id="location" className="scroll-mt-32 bg-[#f6f4ef] py-14 sm:py-20 lg:py-24">
+        <section id="location" className="scroll-mt-32 bg-[#f6f6f6] py-14 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <div className="ad-landing-reveal max-w-2xl">
               <Eyebrow>{location.eyebrow}</Eyebrow>
@@ -525,19 +526,19 @@ export default function AvantaraLandingPage({ config, property }) {
               <p className="mt-5 text-[17px] leading-8 text-[#555]">{location.text}</p>
             </div>
             <div className="ad-landing-reveal mt-10 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-              <div className="self-start divide-y divide-[#ddd6c8] border-t border-[#ddd6c8]">
+              <div className="self-start divide-y divide-[#d9dadb] border-t border-[#d9dadb]">
                 {location.groups.map((group, i) => (
                   <div key={group.label}>
                     <button type="button" onClick={() => setOpenGroup(openGroup === i ? -1 : i)} aria-expanded={openGroup === i} className="flex min-h-16 w-full items-center gap-4 py-3 text-left">
                       <img src={group.icon} alt="" width={36} height={36} loading="lazy" className="h-9 w-9 shrink-0" />
                       <span className="flex-1 text-lg font-semibold">{group.label}</span>
-                      <ChevronDown size={20} className={`text-[#8a6420] transition ${openGroup === i ? "rotate-180" : ""}`} />
+                      <ChevronDown size={20} className={`text-[#c42b1c] transition ${openGroup === i ? "rotate-180" : ""}`} />
                     </button>
                     {openGroup === i && (
                       <ul className="grid gap-x-8 pb-5 pl-[3.25rem] sm:grid-cols-2">
                         {group.places.map(([place, time]) => (
-                          <li key={place} className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#ddd6c8] py-2.5 text-[15px] last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0">
-                            <span>{place}</span><span className="shrink-0 font-semibold tabular-nums text-[#8a6420]">{time}</span>
+                          <li key={place} className="flex items-baseline justify-between gap-3 border-b border-dashed border-[#d9dadb] py-2.5 text-[15px] last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0">
+                            <span>{place}</span><span className="shrink-0 font-semibold tabular-nums text-[#c42b1c]">{time}</span>
                           </li>
                         ))}
                       </ul>
@@ -549,7 +550,7 @@ export default function AvantaraLandingPage({ config, property }) {
               <div className="flex flex-col bg-white p-2 shadow-[0_14px_40px_rgba(44,44,44,0.07)]">
                 <LazyMap title={`${projectName} location map`} src={location.mapEmbed} />
                 <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-4">
-                  <p className="flex items-start gap-2 text-[15px] text-[#555]"><MapPin size={18} className="mt-0.5 shrink-0 text-[#8a6420]" /> {location.address}</p>
+                  <p className="flex items-start gap-2 text-[15px] text-[#555]"><MapPin size={18} className="mt-0.5 shrink-0 text-[#c42b1c]" /> {location.address}</p>
                   <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.mapQuery)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold underline-offset-4 hover:underline">Open in Google Maps <ArrowRight size={16} /></a>
                 </div>
               </div>
@@ -582,10 +583,10 @@ export default function AvantaraLandingPage({ config, property }) {
           <div className="mx-auto max-w-3xl px-5">
             <Eyebrow>Good to know</Eyebrow>
             <h2 className="mt-4 text-[2rem] font-semibold [font-family:var(--font-serif)] sm:text-5xl">Questions, answered.</h2>
-            <div className="mt-8 divide-y divide-[#e7e2d8] border-y border-[#e7e2d8]">
+            <div className="mt-8 divide-y divide-[#e6e7e8] border-y border-[#e6e7e8]">
               {config.faqs.map(([question, answer]) => (
                 <details key={question} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">{question}<span className="text-2xl text-[#8a6420] transition group-open:rotate-45">+</span></summary>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">{question}<span className="text-2xl text-[#c42b1c] transition group-open:rotate-45">+</span></summary>
                   <p className="pt-3 text-[17px] leading-8 text-[#555]">{answer}</p>
                 </details>
               ))}
@@ -615,7 +616,7 @@ export default function AvantaraLandingPage({ config, property }) {
       {/* Phone action bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/10 bg-[#1b1b1b] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-[15px] font-semibold text-white lg:hidden">
         <a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex min-h-12 items-center justify-center gap-2"><MessageCircle size={18} /> WhatsApp</a>
-        <button type="button" onClick={() => openLead("Mobile sticky enquiry")} className="flex min-h-12 items-center justify-center gap-2 bg-[#c9963a] text-[#1d1d1d]"><Phone size={18} /> Enquire now</button>
+        <button type="button" onClick={() => openLead("Mobile sticky enquiry")} className="flex min-h-12 items-center justify-center gap-2 bg-[#d63020] text-white"><Phone size={18} /> Enquire now</button>
       </div>
 
       {lead && (
