@@ -17,6 +17,7 @@ import PropertyDetailPageClient from "@/src/Properties/PropertyDetailPageClient"
 import AdLandingPage from "@/src/Properties/AdLandingPage";
 import AvantaraLandingPage from "@/src/Properties/AvantaraLandingPage";
 import TreetopsLandingPage from "@/src/Properties/TreetopsLandingPage";
+import { landingRera } from "@/lib/utils/rera";
 import { AD_LANDING_PREBUILT_SLUGS, getAdLandingConfig } from "@/lib/data/adLandingPages";
 
 // Each campaign layout is its own client component, so a page downloads only
@@ -169,14 +170,26 @@ export default async function PropertyDetailPage({
 
 type LandingConfig = NonNullable<ReturnType<typeof getAdLandingConfig>>;
 
+// Settles which RERA number the page shows (see landingRera) and fills it in.
+function withRera(landing: LandingConfig, property: PropertyRecord | null): LandingConfig {
+  const rera = landingRera((landing as any).rera, property?.reraRegistrationNumber);
+  return {
+    ...landing,
+    rera,
+    faqs: landing.faqs
+      .filter(([, text]: string[]) => rera || !text.includes("{rera}"))
+      .map(([name, text]: string[]) => [name, text.replace("{rera}", () => rera?.number || "")]),
+  } as LandingConfig;
+}
+
 function renderLanding(
   slug: string,
-  landing: LandingConfig,
+  config: LandingConfig,
   property: PropertyRecord | null,
 ) {
   const LandingLayout =
-    LANDING_LAYOUTS[landing.layout as keyof typeof LANDING_LAYOUTS] || AdLandingPage;
-  const projectRera = cleanPropertyText(property?.description).match(/\bPR\d{8,}\b/i)?.[0];
+    LANDING_LAYOUTS[config.layout as keyof typeof LANDING_LAYOUTS] || AdLandingPage;
+  const landing = withRera(config, property);
   const url = `https://www.aibricksrealtors.com/properties/${slug}`;
   const pageTitle = cleanPropertyText(property?.metaTitle) || landing.metaTitle;
   const pageDescription = cleanPropertyText(property?.metaDescription) || landing.metaDescription;
@@ -194,7 +207,7 @@ function renderLanding(
         "@type": "ApartmentComplex",
         name: property?.projectName || property?.propertyTitle || landing.projectName,
         image: property?.mainPropertyImage,
-        identifier: projectRera || undefined,
+        identifier: (landing as any).rera?.number,
         address: {
           "@type": "PostalAddress",
           addressLocality: property?.subLocality || property?.locality || landing.location,

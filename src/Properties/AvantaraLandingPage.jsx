@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { ArrowLeft, ArrowRight, ChevronDown, Lock, Mail, MapPin, Menu, MessageCircle, Phone, Smartphone, User, X } from "lucide-react";
 
 import { MAIN_CONTACT_DISPLAY, MAIN_CONTACT_TEL, MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
-import { FloorPlanViewer, GalleryViewer, inView } from "@/src/Properties/landingShared";
+import { FloorPlanViewer, GalleryViewer, WhatsAppBarLink, WhatsAppFloat, inView } from "@/src/Properties/landingShared";
 
 // Layout modelled on the developer's own project page: full-screen film,
 // section tabs, overview with fact tiles, amenity zones beside a photo
@@ -225,6 +225,7 @@ export default function AvantaraLandingPage({ config, property }) {
 
   const { hero, overview, amenities, location, residences, contact } = config;
   const projectName = clean(property?.projectName, config.projectName);
+  const { rera } = config; // admin's number, else the page's own
   const leadProps = {
     propertyId: property?.id || null,
     propertyTitle: property?.propertyTitle || projectName,
@@ -394,10 +395,10 @@ export default function AvantaraLandingPage({ config, property }) {
                     <dt className="mt-0.5 text-sm text-[#6b6b6b]">{label}</dt>
                   </div>
                 ))}
-                {overview.rera && (
+                {rera && (
                   <div className="bg-white p-4 sm:p-5">
-                    <img src={overview.rera.qr} alt={`MahaRERA QR code for ${overview.rera.number}`} width={141} height={195} loading="lazy" className="h-12 w-auto" />
-                    <dd className="mt-2 text-[15px] font-semibold leading-snug tracking-tight">{overview.rera.number}</dd>
+                    {rera.qr && <img src={rera.qr} alt={`MahaRERA QR code for ${rera.number}`} width={141} height={195} loading="lazy" className="h-12 w-auto" />}
+                    <dd className="mt-2 text-[15px] font-semibold leading-snug tracking-tight">{rera.number}</dd>
                     <dt className="mt-0.5 text-sm text-[#6b6b6b]">MahaRERA No.</dt>
                   </div>
                 )}
@@ -602,7 +603,7 @@ export default function AvantaraLandingPage({ config, property }) {
             <p className="mt-2 text-sm leading-6">By {config.developer} · {location.address}</p>
           </div>
           <div className="text-sm leading-6">
-            {overview.rera && <p>MahaRERA No. {overview.rera.number}. Available at maharera.maharashtra.gov.in under registered projects.</p>}
+            {rera && <p>MahaRERA No. {rera.number}. Available at maharera.maharashtra.gov.in under registered projects.</p>}
             <p className="mt-2">Independent real estate advisory by AI Bricks Realtors.</p>
           </div>
           <div>
@@ -614,8 +615,9 @@ export default function AvantaraLandingPage({ config, property }) {
       </footer>
 
       {/* Phone action bar */}
+      <WhatsAppFloat message={`Hello, I would like details of ${projectName}.`} />
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/10 bg-[#1b1b1b] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-[15px] font-semibold text-white lg:hidden">
-        <a href={`${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(`Hello, I would like details of ${projectName}.`)}`} className="flex min-h-12 items-center justify-center gap-2"><MessageCircle size={18} /> WhatsApp</a>
+        <WhatsAppBarLink message={`Hello, I would like details of ${projectName}.`} />
         <button type="button" onClick={() => openLead("Mobile sticky enquiry")} className="flex min-h-12 items-center justify-center gap-2 bg-[#d63020] text-white"><Phone size={18} /> Enquire now</button>
       </div>
 

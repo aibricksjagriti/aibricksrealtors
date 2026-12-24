@@ -7,6 +7,8 @@ import Image, { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 
+import { MAIN_CONTACT_WHATSAPP } from "@/lib/constants/contact";
+
 // Sections are visible as soon as the HTML arrives. Once the page's script
 // runs, sections already on screen stay as they are and only those further
 // down fade in when scrolled to (see .reveal-ready in globals.css).
@@ -184,5 +186,32 @@ export function GalleryViewer({ images, start, projectName, onClose }) {
       </div>
       <div className="pb-[env(safe-area-inset-bottom)]" />
     </div>
+  );
+}
+
+function WhatsAppIcon({ className }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M16 .063C7.16.063.063 7.158.063 16c0 2.82.738 5.516 2.146 7.922L0 32l8.313-2.145A15.857 15.857 0 0 0 16 31.938C24.844 31.938 31.938 24.844 31.938 16S24.844.063 16 .063zm0 29.156c-2.67 0-5.23-.725-7.465-2.098l-.535-.32-4.938 1.27 1.313-4.812-.344-.492A13.116 13.116 0 0 1 2.875 16c0-7.242 5.883-13.125 13.125-13.125S29.125 8.758 29.125 16 23.242 29.219 16 29.219zm7.32-9.344c-.4-.2-2.367-1.172-2.734-1.305-.367-.137-.637-.2-.906.2s-1.039 1.305-1.273 1.57-.469.305-.869.1c-.4-.2-1.688-.625-3.218-1.992-1.188-1.063-1.984-2.375-2.219-2.774s-.023-.625.176-.825c.176-.175.4-.456.6-.68.2-.225.268-.375.4-.625.133-.25.067-.469-.033-.668-.1-.2-.906-2.187-1.243-2.992-.326-.793-.656-.684-.906-.695l-.776-.014c-.25 0-.656.094-1 .469s-1.313 1.28-1.313 3.125 1.344 3.625 1.531 3.875c.188.25 2.645 4.031 6.398 5.656.895.387 1.594.617 2.137.793.9.287 1.719.246 2.367.15.723-.109 2.367-.969 2.699-1.906.332-.938.332-1.738.232-1.906-.1-.175-.367-.275-.768-.475z" />
+    </svg>
+  );
+}
+
+const whatsAppLink = (message) => `${MAIN_CONTACT_WHATSAPP}?text=${encodeURIComponent(message)}`;
+
+// Floating button on large screens; smaller ones have WhatsAppBarLink in the bottom bar.
+export function WhatsAppFloat({ message }) {
+  return (
+    <a href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer" aria-label="Chat with AI Bricks Realtors on WhatsApp" className="fixed bottom-6 right-6 z-40 hidden h-14 w-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_6px_20px_rgba(0,0,0,0.3)] transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#128c4b] motion-reduce:transition-none lg:grid">
+      <WhatsAppIcon className="h-7 w-7" />
+    </a>
+  );
+}
+
+export function WhatsAppBarLink({ message, className = "" }) {
+  return (
+    <a href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer" className={`flex min-h-12 items-center justify-center gap-2 bg-[#25d366] text-[#0b2117] ${className}`}>
+      <WhatsAppIcon className="h-[18px] w-[18px]" /> WhatsApp
+    </a>
   );
 }
