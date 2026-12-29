@@ -156,7 +156,7 @@ function CampaignLandingPage({ config, property }) {
   useEffect(() => {
     if (leadCompleted || leadSource) return undefined;
 
-    const delay = hasShownAutomaticLead.current ? 10000 : 6000;
+    const delay = 10000;
     const timer = window.setTimeout(() => {
       hasShownAutomaticLead.current = true;
       setLeadSource("Automatic lead reminder");
