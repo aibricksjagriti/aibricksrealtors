@@ -236,6 +236,8 @@ export default function TreetopsLandingPage({ config, property }) {
   const pageRef = useRef(null);
 
   const projectName = clean(property?.projectName, config.projectName);
+  // WhatsApp links cannot attach a picture, so the message carries a link whose preview is the Phase 3 poster.
+  const whatsAppMessage = `Hello, I would like details of ${projectName} Phase 3.\nhttps://www.aibricksrealtors.com/gera-treetops-phase-3`;
   const { rera } = config; // admin's number, else the page's own
   const { hero, overview, signatureAmenities: signature, configuration, amenities, advantage, neighbourhood, developerStory, contact } = config;
   const heroImage = getLandingHero(property, config);
@@ -674,9 +676,9 @@ export default function TreetopsLandingPage({ config, property }) {
       </footer>
 
       {/* Phone action bar */}
-      <WhatsAppFloat message={`Hello, I would like details of ${projectName} Phase 3.`} />
+      <WhatsAppFloat message={whatsAppMessage} />
       <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-white/15 bg-[#123b27] p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-sm font-medium text-white lg:hidden">
-        <WhatsAppBarLink message={`Hello, I would like details of ${projectName} Phase 3.`} className="rounded-xl" />
+        <WhatsAppBarLink message={whatsAppMessage} className="rounded-xl" />
         <button type="button" onClick={() => openLead("Mobile sticky enquiry")} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#b38244]"><Phone size={18} /> Enquire now</button>
       </div>
 
