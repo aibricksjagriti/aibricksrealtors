@@ -29,11 +29,11 @@ describe("enquiry popup", () => {
 
   afterEach(() => jest.useRealTimers());
 
-  test("opens after six seconds for a new visitor and can be dismissed", () => {
+  test("opens after ten seconds for a new visitor and can be dismissed", () => {
     render(<ContactModal />);
 
     expect(screen.queryByTestId("lead-modal")).not.toBeInTheDocument();
-    act(() => jest.advanceTimersByTime(5999));
+    act(() => jest.advanceTimersByTime(9999));
     expect(screen.queryByTestId("lead-modal")).not.toBeInTheDocument();
 
     act(() => jest.advanceTimersByTime(1));
@@ -45,7 +45,7 @@ describe("enquiry popup", () => {
   test("records a successful submission and allows the visitor to continue", async () => {
     render(<ContactModal />);
 
-    act(() => jest.advanceTimersByTime(6000));
+    act(() => jest.advanceTimersByTime(10000));
     fireEvent.click(screen.getByText("submit"));
     await waitFor(() => expect(screen.queryByTestId("lead-modal")).not.toBeInTheDocument());
 
@@ -58,7 +58,7 @@ describe("enquiry popup", () => {
     localStorage.setItem("enquiryLeadSubmitted", JSON.stringify({ submitted: true }));
     render(<ContactModal />);
 
-    act(() => jest.advanceTimersByTime(6000));
+    act(() => jest.advanceTimersByTime(10000));
     expect(screen.queryByTestId("lead-modal")).not.toBeInTheDocument();
   });
 });

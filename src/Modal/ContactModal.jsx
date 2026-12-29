@@ -22,7 +22,7 @@ export default function ContactModal() {
 
     if (completed) return undefined;
 
-    const timerId = window.setTimeout(() => setOpen(true), 6000);
+    const timerId = window.setTimeout(() => setOpen(true), 10000);
     return () => window.clearTimeout(timerId);
   }, []);
 

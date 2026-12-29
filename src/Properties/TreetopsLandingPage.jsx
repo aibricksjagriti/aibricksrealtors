@@ -281,7 +281,7 @@ export default function TreetopsLandingPage({ config, property }) {
     const timer = window.setTimeout(() => {
       shownAutomatic.current = true;
       openLead("Automatic lead reminder", config.popup.title, config.popup.text);
-    }, shownAutomatic.current ? 10000 : 6000);
+    }, 10000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leadCompleted, lead]);

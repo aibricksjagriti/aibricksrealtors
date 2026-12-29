@@ -263,7 +263,7 @@ export default function AvantaraLandingPage({ config, property }) {
     const timer = window.setTimeout(() => {
       shownAutomatic.current = true;
       openLead("Automatic lead reminder", config.popup.title, config.popup.text);
-    }, shownAutomatic.current ? 12000 : 8000);
+    }, shownAutomatic.current ? 12000 : 10000);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leadCompleted, lead]);
